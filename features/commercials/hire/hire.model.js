@@ -33,6 +33,7 @@ const columnSchema = new mongoose.Schema(
     label: { type: String, required: true },
     type: { type: String, enum: ['text', 'number', 'calculated'], default: 'text' },
     deletable: { type: Boolean, default: true },
+    headerSpan: { type: Number, default: 1 },
   },
   { _id: false }
 )
