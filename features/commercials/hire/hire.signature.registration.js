@@ -157,7 +157,7 @@ const applyHireOrderSignature = async ({ document, slot, signer, event, wasOverr
 registerSignatureSource(HIRE_ORDER_SOURCE_KEY, {
   loadDocument: loadHireOrder,
   getSlots: buildSlots,
-  getRevision: (hireOrder) => hireOrder.amendments?.length || 0,
+  getRevision: (hireOrder) => (hireOrder.amendments?.length || 0) + (hireOrder.editRevision || 0),
   buildCanonicalContent: resolveEffectiveContent,
   assertSignable: assertHireOrderSignable,
   canViewDocument: (requester) => Boolean(requester?.id),

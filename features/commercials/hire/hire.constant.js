@@ -27,6 +27,15 @@ const DEFAULT_TERMS = [
   'Payment will be made within 90 days from the day of submission of invoice',
 ]
 
+const SIGNED_FLAG_FIELDS = [
+  'supervisorSigned',
+  'preparedBySigned',
+  'pmSigned',
+  'accountsSigned',
+  'managerSigned',
+  'ceoSigned',
+]
+
 const ROLE = {
   MANAGER: 'MANAGER',
   PURCHASE_MANAGER: 'PURCHASE_MANAGER',
@@ -90,6 +99,7 @@ module.exports = {
   resolvePreparedByUniqueCode,
   DEFAULT_SIGNATURES,
   DEFAULT_TERMS,
+  SIGNED_FLAG_FIELDS,
   ROLE,
   WORKFLOW_STATUS,
   roleSignConfig,

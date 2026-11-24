@@ -2,6 +2,8 @@ const express = require('express');
 const http = require('http');
 require('dotenv').config();
 
+const { startScheduleReminderJob } = require('#features/schedule/schedule.reminder.job');
+startScheduleReminderJob();
 require('./config/db.config');
 require('./workers/backup.worker');
 require('./workers/notification.wake.worker');

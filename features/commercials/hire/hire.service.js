@@ -1,7 +1,13 @@
 const logger = require('#shared/logger/logger')
 const HTTP = require('#shared/response/response.status')
 const HireOrder = require('./hire.model')
-const { buildSignatures, resolveVendorCode, resolveTotal, wrapServiceError } = require('./hire.helper')
+const {
+  buildSignatures,
+  resolveVendorCode,
+  resolveTotal,
+  withSignedEditInvalidation,
+  wrapServiceError,
+} = require('./hire.helper')
 const { buildAmendmentFields } = require('./hire.amendment')
 const { DEFAULT_TERMS } = require('./hire.constant')
 
@@ -58,7 +64,7 @@ const updateHireOrder = async (refNo, updateData) => {
 
       return await HireOrder.findOneAndUpdate(
         { hireOrderRef: refNo.trim() },
-        { $set: { [`amendments.${lastAmendmentIndex}`]: editedAmendment } },
+        withSignedEditInvalidation(existing, { $set: { [`amendments.${lastAmendmentIndex}`]: editedAmendment } }),
         { new: true, runValidators: true }
       )
     }
@@ -77,7 +83,7 @@ const updateHireOrder = async (refNo, updateData) => {
             accountsSigned: false,
             managerSigned: false,
             ceoSigned: false,
-            workflowStatus: 'hire_order_amended',
+            workflowStatus: 'hire_order_created',
           },
           $push: { amendments: amendment },
         },
@@ -98,10 +104,11 @@ const updateHireOrder = async (refNo, updateData) => {
     delete updateData.amendedBy
     delete updateData.amendmentReason
 
-    return await HireOrder.findOneAndUpdate({ hireOrderRef: refNo.trim() }, { $set: updateData }, {
-      new: true,
-      runValidators: true,
-    })
+    return await HireOrder.findOneAndUpdate(
+      { hireOrderRef: refNo.trim() },
+      withSignedEditInvalidation(existing, { $set: updateData }),
+      { new: true, runValidators: true }
+    )
   } catch (error) {
     throw wrapServiceError('updateHireOrder', error)
   }
@@ -131,7 +138,7 @@ const uploadHireOrder = async (hireOrderRef, uploadedBy, description, isAmendmen
     const hireOrder = await HireOrder.findOne({ hireOrderRef })
     if (!hireOrder) throw Object.assign(new Error('Hire order not found'), { status: HTTP.NOT_FOUND })
 
-    const validStatuses = isAmendment ? UPLOAD_ALLOWED_STATUSES : ['hire_order_created']
+    const validStatuses = isAmendment ? [...UPLOAD_ALLOWED_STATUSES, 'hire_order_created'] : ['hire_order_created']
     if (!validStatuses.includes(hireOrder.workflowStatus)) {
       throw Object.assign(
         new Error(`Invalid workflow status for Hire Order ${isAmendment ? 'amendment' : 'upload'}`),

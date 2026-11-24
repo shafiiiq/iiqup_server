@@ -130,6 +130,7 @@ const hireOrderSchema = new mongoose.Schema(
     hireOrderDetails: { type: mongoose.Schema.Types.Mixed, default: {} },
 
     isAmendmented: { type: Boolean, default: false },
+    editRevision: { type: Number, default: 0 },
     amendments: { type: [amendmentSchema], default: [] },
     approvalTrail: { type: [approvalTrailSchema], default: [] },
 

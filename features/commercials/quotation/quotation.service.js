@@ -1,5 +1,11 @@
 const Quotation = require('./quotation.model')
-const { buildSignatures, resolveVendorCode, resolveTotal, wrapServiceError } = require('./quotation.helper')
+const {
+  buildSignatures,
+  resolveVendorCode,
+  resolveTotal,
+  withSignedEditInvalidation,
+  wrapServiceError,
+} = require('./quotation.helper')
 const { DEFAULT_TERMS, STATUS } = require('./quotation.constant')
 
 const createQuotation = async (quotationData) => {
@@ -73,7 +79,7 @@ const updateQuotation = async (refNo, updateData) => {
 
       return await Quotation.findOneAndUpdate(
         { quotationRef: refNo.trim() },
-        { $set: { [`amendments.${lastIndex}`]: amendment } },
+        withSignedEditInvalidation(existing, { $set: { [`amendments.${lastIndex}`]: amendment } }),
         { new: true, runValidators: true }
       )
     }
@@ -83,7 +89,7 @@ const updateQuotation = async (refNo, updateData) => {
 
       return await Quotation.findOneAndUpdate(
         { quotationRef: refNo.trim() },
-        { $set: { isAmendmented: true, authorizedSigned: false }, $push: { amendments: amendment } },
+        { $set: { isAmendmented: true, authorizedSigned: false, status: STATUS.DRAFT }, $push: { amendments: amendment } },
         { new: true, runValidators: true }
       )
     }
@@ -101,10 +107,11 @@ const updateQuotation = async (refNo, updateData) => {
     delete updateData.amendedBy
     delete updateData.amendmentReason
 
-    return await Quotation.findOneAndUpdate({ quotationRef: refNo.trim() }, { $set: updateData }, {
-      new: true,
-      runValidators: true,
-    })
+    return await Quotation.findOneAndUpdate(
+      { quotationRef: refNo.trim() },
+      withSignedEditInvalidation(existing, { $set: updateData }),
+      { new: true, runValidators: true }
+    )
   } catch (error) {
     throw wrapServiceError('updateQuotation', error)
   }

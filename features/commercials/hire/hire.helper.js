@@ -2,7 +2,7 @@ const logger = require('#shared/logger/logger')
 const HTTP = require('#shared/response/response.status')
 const { sendError } = require('#shared/response/response.sender')
 const HireOrder = require('./hire.model')
-const { DEFAULT_SIGNATURES } = require('./hire.constant')
+const { DEFAULT_SIGNATURES, SIGNED_FLAG_FIELDS, WORKFLOW_STATUS } = require('./hire.constant')
 
 const badRequest = (res, message) => res.status(HTTP.BAD_REQUEST).json({ success: false, message })
 
@@ -59,6 +59,20 @@ const calculateTotal = (items, showDiscountInTotal, discount) => {
 const resolveTotal = (items, showDiscountInTotal, discount, manualTotal) =>
   manualTotal ?? calculateTotal(items, showDiscountInTotal, discount)
 
+const withSignedEditInvalidation = (existing, update) => {
+  if (!SIGNED_FLAG_FIELDS.some((field) => existing[field] === true)) return update
+
+  return {
+    ...update,
+    $set: {
+      ...update.$set,
+      ...Object.fromEntries(SIGNED_FLAG_FIELDS.map((field) => [field, false])),
+      workflowStatus: WORKFLOW_STATUS.CREATED,
+    },
+    $inc: { editRevision: 1 },
+  }
+}
+
 const wrapServiceError = (serviceName, error) =>
   new Error(`[hire.helper] ${serviceName}:${error.message}`, { cause: error })
 
@@ -70,5 +84,6 @@ module.exports = {
   resolveVendorCode,
   calculateTotal,
   resolveTotal,
+  withSignedEditInvalidation,
   wrapServiceError,
 }

@@ -72,7 +72,7 @@ const applyQuotationSignature = async ({ document, slot, signer, event, ipAddres
 registerSignatureSource(QUOTATION_SOURCE_KEY, {
   loadDocument: loadQuotation,
   getSlots: buildSlots,
-  getRevision: (quotation) => quotation.amendments?.length || 0,
+  getRevision: (quotation) => (quotation.amendments?.length || 0) + (quotation.editRevision || 0),
   buildCanonicalContent: resolveEffectiveContent,
   assertSignable: assertQuotationSignable,
   canViewDocument: (requester) => Boolean(requester?.id),

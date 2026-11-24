@@ -121,6 +121,7 @@ const quotationSchema = new mongoose.Schema(
     },
 
     isAmendmented: { type: Boolean, default: false },
+    editRevision: { type: Number, default: 0 },
     amendments: { type: [amendmentSchema], default: [] },
 
     quotationFile: { type: documentFileSchema, default: null },

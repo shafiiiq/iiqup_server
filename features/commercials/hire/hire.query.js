@@ -4,7 +4,7 @@ const { wrapServiceError } = require('./hire.helper')
 const { PREPARED_BY_OPTIONS } = require('./hire.constant')
 
 const HIRE_ORDER_LIST_FIELDS =
-  'hireOrderRef hireOrderCounter date company quoteNo items totalAmount totalDiscountAmount workflowStatus supervisorSigned preparedBySigned pmSigned managerSigned ceoSigned accountsSigned signatures isAmendmented'
+  'hireOrderRef hireOrderCounter date company quoteNo items totalAmount totalDiscountAmount workflowStatus supervisorSigned preparedBySigned pmSigned managerSigned ceoSigned accountsSigned signatures isAmendmented editRevision'
 
 const getHireOrders = async (pagination) => {
   try {

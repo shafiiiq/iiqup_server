@@ -10,6 +10,8 @@ const { resolveActorByUniqueCode } = require('./notification.actor.resolver');
 const { buildDocumentActors, ensureDocumentActors } = require('#core/document/document.actor.service');
 const Notification = require('./notification.model');
 const { notifySafely } = require('./notification.dispatcher');
+const { getCategoryMemberCodes } = require('./notification.category.members.service');
+const { toUniqueCodes } = require('./notification.create.service');
 const { buildFeatureLinkFromDocument } = require('./notification.feature.service');
 const { postSystemReply } = require('./notification.system.reply.service');
 const { resolveCurrentPdfVersion } = require('./notification.feature.version');
@@ -70,13 +72,17 @@ const announceDocumentActivity = async ({ sourceKey, document, actorUniqueCode, 
     const nextSigner = isSilent
       ? NO_NEXT_SIGNER
       : await resolveNextSigner({ sourceKey, document, activityType, signing });
-    const isAmendment = document.isAmendmented === true;
+    const isAmendment = document.isAmendmented === true
+    const isEdited = !isAmendment && (document.editRevision || 0) > 0
 
     const actorCodes = await ensureDocumentActors({
       definition,
       document,
       codes: [actorUniqueCode, ...definition.buildParticipantCodes(document), ...nextSigner.ownerCodes],
     });
+
+    const categoryMemberCodes = await getCategoryMemberCodes(featureLink.modelKey);
+    const recipientCodes = toUniqueCodes([...actorCodes, ...categoryMemberCodes]);
 
     const actor = await resolveActorByUniqueCode(actorUniqueCode);
     const actorName = actor?.name || 'Someone';
@@ -87,15 +93,16 @@ const announceDocumentActivity = async ({ sourceKey, document, actorUniqueCode, 
       partyName: definition.buildPartyName(document),
       signing,
       isAmendment,
+      isEdited,
       nextSignerName: nextSigner.name,
     });
     const pushBodyByUniqueCode = buildRecipientBodies({
       activityType,
       body: message.body,
-      recipientCodes: actorCodes,
+      recipientCodes,
       nextSigner,
     });
-    const pushTitle = isAmendment ? `${actorName} - Amendment` : actorName;
+    const pushTitle = isAmendment ? `${actorName} - Amendment` : isEdited ? `${actorName} - Edited` : actorName
     const source = { modelKey: featureLink.modelKey, documentId: String(document._id) };
 
     const notification = await Notification.findOne({
@@ -109,8 +116,8 @@ const announceDocumentActivity = async ({ sourceKey, document, actorUniqueCode, 
       if (activityType !== DOCUMENT_ACTIVITY_TYPE.SUBMITTED) return null;
       return await notifySafely({
         actorUniqueCode,
-        recipients: actorCodes,
-        title: `${featureLink.label}${isAmendment ? ' amendment' : ''} sent for approval`,
+        recipients: recipientCodes,
+        title: `${isEdited ? 'Edited ' : ''}${featureLink.label}${isAmendment ? ' amendment' : ''} sent for approval`,
         body: message.body,
         pushBodyByUniqueCode,
         source,
@@ -124,7 +131,7 @@ const announceDocumentActivity = async ({ sourceKey, document, actorUniqueCode, 
       notificationId: notification._id,
       actorUniqueCode,
       text: message.activityBody,
-      notifyCodes: actorCodes,
+      notifyCodes: recipientCodes,
       pushTitle,
       pushBody: message.body,
       pushBodyByUniqueCode,

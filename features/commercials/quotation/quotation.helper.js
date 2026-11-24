@@ -3,7 +3,7 @@ const logger = require('#shared/logger/logger')
 const HTTP = require('#shared/response/response.status')
 const { sendError } = require('#shared/response/response.sender')
 const Quotation = require('./quotation.model')
-const { DEFAULT_SIGNATURES } = require('./quotation.constant')
+const { DEFAULT_SIGNATURES, STATUS } = require('./quotation.constant')
 
 const badRequest = (res, message) => res.status(HTTP.BAD_REQUEST).json({ success: false, message })
 
@@ -57,6 +57,21 @@ const calculateTotal = (items, showDiscountInTotal, discount) => {
 const resolveTotal = (items, showDiscountInTotal, discount, manualTotal) =>
   manualTotal ?? calculateTotal(items, showDiscountInTotal, discount)
 
+const withSignedEditInvalidation = (existing, update) => {
+  if (existing.authorizedSigned !== true) return update
+
+  return {
+    ...update,
+    $set: {
+      ...update.$set,
+      authorizedSigned: false,
+      signature: { signed: false },
+      status: STATUS.DRAFT,
+    },
+    $inc: { editRevision: 1 },
+  }
+}
+
 const wrapServiceError = (serviceName, error) =>
   new Error(`[quotation.helper] ${serviceName}:${error.message}`, { cause: error })
 
@@ -69,5 +84,6 @@ module.exports = {
   itemsSubtotal,
   calculateTotal,
   resolveTotal,
+  withSignedEditInvalidation,
   wrapServiceError,
 }

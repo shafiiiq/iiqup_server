@@ -1,6 +1,8 @@
 const HTTP = require('#shared/response/response.status');
 const { handleScheduleRoute } = require('./schedule.route.handler');
 const scheduleService = require('./schedule.service');
+const scheduleWorkflowService = require('./schedule.workflow.service');
+const scheduleActivityTokenService = require('./schedule.activity.token.service');
 
 const listSchedules = handleScheduleRoute('listSchedules', async (req) => ({
   status: HTTP.OK,
@@ -23,12 +25,14 @@ const createSchedule = handleScheduleRoute('createSchedule', async (req) => ({
   message: 'Schedule created',
   data: await scheduleService.createSchedule({
     uniqueCode: req.user.uniqueCode,
+    kind: req.body.kind,
     title: req.body.title,
     remarks: req.body.remarks,
     date: req.body.date,
     time: req.body.time,
-    assigneeCode: req.body.assigneeCode,
-    assigneeName: req.body.assigneeName,
+    participantCodes: req.body.participantCodes,
+    meetingType: req.body.meetingType,
+    client: req.body.client,
   }),
 }));
 
@@ -38,4 +42,70 @@ const searchAssignees = handleScheduleRoute('searchAssignees', async (req) => ({
   data: await scheduleService.searchAssignees({ term: req.query.q }),
 }));
 
-module.exports = { listSchedules, countSchedules, createSchedule, searchAssignees };
+const confirmSchedule = handleScheduleRoute('confirmSchedule', async (req) => ({
+  status: HTTP.OK,
+  message: 'Meeting confirmed',
+  data: await scheduleWorkflowService.confirmMeeting({
+    scheduleId: req.params.scheduleId,
+    uniqueCode: req.user.uniqueCode,
+  }),
+}));
+
+const completeSchedule = handleScheduleRoute('completeSchedule', async (req) => ({
+  status: HTTP.OK,
+  message: 'Work completed',
+  data: await scheduleWorkflowService.completeWork({
+    scheduleId: req.params.scheduleId,
+    uniqueCode: req.user.uniqueCode,
+  }),
+}));
+
+const acknowledgeSchedule = handleScheduleRoute('acknowledgeSchedule', async (req) => ({
+  status: HTTP.OK,
+  message: 'Meeting acknowledged',
+  data: await scheduleWorkflowService.acknowledgeMeeting({
+    scheduleId: req.params.scheduleId,
+    uniqueCode: req.user.uniqueCode,
+  }),
+}));
+
+const registerActivityStartToken = handleScheduleRoute('registerActivityStartToken', async (req) => ({
+  status: HTTP.OK,
+  message: 'Start token registered',
+  data: await scheduleActivityTokenService.registerStartToken({
+    uniqueCode: req.user.uniqueCode,
+    token: req.body.token,
+  }),
+}));
+
+const registerActivityToken = handleScheduleRoute('registerActivityToken', async (req) => ({
+  status: HTTP.OK,
+  message: 'Activity token registered',
+  data: await scheduleActivityTokenService.registerActivityToken({
+    uniqueCode: req.user.uniqueCode,
+    scheduleId: req.body.scheduleId,
+    token: req.body.token,
+  }),
+}));
+
+const releaseActivity = handleScheduleRoute('releaseActivity', async (req) => ({
+  status: HTTP.OK,
+  message: 'Activity released',
+  data: await scheduleActivityTokenService.releaseActivity({
+    uniqueCode: req.user.uniqueCode,
+    scheduleId: req.body.scheduleId,
+  }),
+}));
+
+module.exports = {
+  releaseActivity,
+  registerActivityStartToken,
+  registerActivityToken,
+  listSchedules,
+  countSchedules,
+  createSchedule,
+  searchAssignees,
+  confirmSchedule,
+  completeSchedule,
+  acknowledgeSchedule,
+};
