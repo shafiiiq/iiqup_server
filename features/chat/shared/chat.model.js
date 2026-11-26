@@ -21,6 +21,7 @@ const chatSchema = new mongoose.Schema(
   {
     type: { type: String, enum: Object.values(CHAT_TYPES), required: true },
     name: { type: String },
+    avatarPath: { type: String },
     creatorId: { type: mongoose.Schema.Types.ObjectId },
     participants: { type: [participantSchema], default: [] },
 
