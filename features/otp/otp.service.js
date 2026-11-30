@@ -35,7 +35,6 @@ const generateAndSendOTP = async (email) => {
     }
 
     const otp = generateSecureOTP();  
-    console.log("otppppppppppp", otp)      
     const hashedOTP = await hashOTP(otp);
 
     const expiresAt = new Date();
