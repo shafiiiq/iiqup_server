@@ -7,12 +7,15 @@ require('./quotation.signature.registration')
 const quotationTasks = require('./quotation.tasks')
 const { createTaskHandler } = require('#shared/tasks/task.handler')
 const { warmItemDescriptionCache } = require('./quotation.item.description.cache')
+const { createDocumentDraftRouter } = require('#core/document/document.draft.router')
+const { QUOTATION_DRAFT_SOURCE_KEY } = require('./quotation.draft.registration')
 
 warmItemDescriptionCache().catch(() => undefined)
 
 const router = express.Router()
 const upload = multer({ storage: multer.memoryStorage() })
 
+router.use('/draft', createDocumentDraftRouter(QUOTATION_DRAFT_SOURCE_KEY))
 router.post('/', controller.createQuotation)
 router.get('/', paginationMiddleware, controller.getQuotations)
 router.get('/company-details', controller.getCompanyDetails)

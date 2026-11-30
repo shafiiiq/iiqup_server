@@ -5,6 +5,12 @@ const { NOTIFICATION_TABS } = require('./notification.constant');
 
 const buildAudienceQuery = (uniqueCode) => ({ audience: uniqueCode, deletedAt: null });
 
+const buildUnseenReplyQuery = (uniqueCode) => ({
+  deletedAt: null,
+  'author.uniqueCode': { $ne: uniqueCode },
+  'viewedBy.uniqueCode': { $ne: uniqueCode },
+});
+
 const buildUnreadQuery = (uniqueCode) => ({
   recipients: uniqueCode,
   deletedAt: null,
@@ -39,4 +45,4 @@ const buildTabQuery = async ({ uniqueCode, tab, categoryKey }) => {
   }
 };
 
-module.exports = { buildAudienceQuery, buildUnreadQuery, buildTabQuery };
+module.exports = { buildAudienceQuery, buildUnreadQuery, buildUnseenReplyQuery, buildTabQuery };

@@ -3,6 +3,8 @@ const { SERVICE_TYPES } = require('#features/fleet/maintenance/maintenance.const
 const { searchEquipmentSuggestions } = require('#features/fleet/equipment/equipment.suggestion');
 const { submitComplaintDistribution } = require('#features/fleet/complaint/complaint.distribution');
 
+const NEXT_SERVICE_HOURS_INCREMENT = 400;
+
 const distributionRegistry = {
   complaints: {
     label: 'Complaints',
@@ -42,14 +44,21 @@ const distributionRegistry = {
         example: 'oil, normal, tyre, battery, major',
         options: SERVICE_TYPES,
       },
-      { key: 'date', label: 'Date', type: 'text', required: true, example: '2026-10-26' },
+      { key: 'date', label: 'Date', type: 'text', required: true, example: '26-10-2026' },
       { key: 'equipment', label: 'Equipment', type: 'text', required: true, example: 'Excavator CAT 320' },
       { key: 'location', label: 'Location', type: 'text', required: false },
       { key: 'operator', label: 'Operator', type: 'text', required: false },
       { key: 'mechanics', label: 'Mechanics', type: 'text', required: false },
       { key: 'remarks', label: 'Remarks', type: 'textarea', required: false },
       { key: 'serviceHrs', label: 'Service Hrs', type: 'text', required: false, example: '1250' },
-      { key: 'nextServiceHrs', label: 'Next Service Hrs', type: 'text', required: false, example: '1500' },
+      {
+        key: 'nextServiceHrs',
+        label: 'Next Service Hrs',
+        type: 'text',
+        required: false,
+        example: '1500',
+        autoFill: { sourceField: 'serviceHrs', increment: NEXT_SERVICE_HOURS_INCREMENT },
+      },
       {
         key: 'tyreModel',
         label: 'Tyre Model',

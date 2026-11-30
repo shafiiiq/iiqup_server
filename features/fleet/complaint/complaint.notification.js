@@ -23,8 +23,30 @@ const buildComplaintNotificationBody = (complaint) =>
     .filter(Boolean)
     .join('\n');
 
-const announceComplaintRegistered = async ({ complaint, actorUniqueCode }) => {
+const postComplaintReply = async ({ complaint, actorUniqueCode, parentNotificationId, attachments }) => {
+  const parent = await Notification.findById(parentNotificationId).select('audience').lean();
+  if (!parent) return null;
+  return postSystemReply({
+    notificationId: parentNotificationId,
+    actorUniqueCode,
+    text: `New complaint ${complaint.complaintId}\n${buildComplaintNotificationBody(complaint)}`,
+    notifyCodes: parent.audience,
+    pushTitle: `New complaint ${complaint.complaintId}`,
+    pushBody: buildComplaintNotificationBody(complaint),
+    attachments: normalizeAttachmentInputs(attachments),
+  });
+};
+
+const announceComplaintRegistered = async ({
+  complaint,
+  actorUniqueCode,
+  parentNotificationId = null,
+  attachments = [],
+}) => {
   try {
+    if (parentNotificationId) {
+      return await postComplaintReply({ complaint, actorUniqueCode, parentNotificationId, attachments });
+    }
     const recipients = await findRecipientCodes();
     return await notifySafely({
       actorUniqueCode,

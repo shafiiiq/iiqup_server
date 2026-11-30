@@ -14,6 +14,8 @@ const { notifyDocumentTasksChanged } = require('#core/document/document.task.not
 const { markDocumentEmailedToSupplier } = require('#core/document/document.supplier.email.service')
 const { badRequest, notFoundOrServerError, genericError } = require('./quotation.helper')
 const { DEFAULT_TERMS } = require('./quotation.constant')
+const { releaseDraftSafely } = require('#core/document/document.draft.service')
+const { QUOTATION_DRAFT_SOURCE_KEY } = require('./quotation.draft.registration')
 
 const createQuotation = async (req, res) => {
   try {
@@ -34,6 +36,7 @@ const createQuotation = async (req, res) => {
     if (!quotationData.termsAndConditions?.length) quotationData.termsAndConditions = DEFAULT_TERMS
 
     const quotation = await quotationService.createQuotation(quotationData)
+    await releaseDraftSafely({ sourceKey: QUOTATION_DRAFT_SOURCE_KEY, reference: quotation.quotationRef })
     invalidateItemDescriptionCache()
     quotationPdf.requestInBackground({ documentId: quotation.quotationRef, user: req.user })
     quotationActivity.recordCreated({ document: quotation, actorUniqueCode: req.user?.uniqueCode })

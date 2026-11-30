@@ -10,7 +10,7 @@ const DEFAULT_GROUP_NAME = 'New Group';
 
 const sameId = (first, second) => String(first) === String(second);
 
-const createGroupChat = async ({ creator, name, participants }) => {
+const createGroupChat = async ({ creator, name, participants, avatarPath }) => {
   const requested = (participants || []).filter(Boolean);
   if (requested.length < MIN_GROUP_MEMBERS) {
     throw new AppError('At least 2 participants are required', HTTP.BAD_REQUEST);
@@ -26,6 +26,7 @@ const createGroupChat = async ({ creator, name, participants }) => {
   const chat = await Chat.create({
     type: CHAT_TYPES.GROUP,
     name: String(name || '').trim() || DEFAULT_GROUP_NAME,
+    avatarPath: avatarPath || undefined,
     creatorId: creator.id,
     participants: members,
   });

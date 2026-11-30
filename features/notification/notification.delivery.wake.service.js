@@ -6,10 +6,12 @@ const { claimDueWakeRetries } = require('./notification.delivery.queue.service')
 const buildWakePayload = (delivery, counts) => ({
   kind: 'notification',
   notificationId: String(delivery.notificationId),
+  replyId: delivery.replyId ? String(delivery.replyId) : null,
   pushId: delivery.pushId,
   sequence: delivery.sequence,
   title: delivery.title,
   body: delivery.body,
+  tapIntent: delivery.tapIntent || null,
   priority: delivery.priority,
   unreadCount: counts.unread,
   totalUnread: counts.total,

@@ -11,7 +11,7 @@ const readText = (value) => {
   return text || null;
 };
 
-const submitComplaintDistribution = async ({ payload, user }) => {
+const submitComplaintDistribution = async ({ payload, notificationId, user }) => {
   const regNo = readText(payload.regNo);
   if (!regNo) throw new AppError('Equipment No is required', HTTP.BAD_REQUEST);
 
@@ -32,7 +32,12 @@ const submitComplaintDistribution = async ({ payload, user }) => {
     sourceKey: COMPLAINT_ACTIVITY_SOURCE_KEY,
     documentIds: [String(complaint._id)],
   });
-  announceComplaintRegistered({ complaint: complaint.toObject(), actorUniqueCode: user.uniqueCode });
+  announceComplaintRegistered({
+    complaint: complaint.toObject(),
+    actorUniqueCode: user.uniqueCode,
+    parentNotificationId: notificationId,
+    attachments: payload.attachments,
+  });
 
   return { complaintId: complaint.complaintId };
 };

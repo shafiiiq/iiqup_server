@@ -14,11 +14,12 @@ const toCountsResponse = (counts) => ({
 });
 
 const listNotifications = handleNotificationRoute('listNotifications', async (req) => {
-  const { tab = NOTIFICATION_TABS.ALL, categoryKey, before, limit } = req.query;
+  const { tab = NOTIFICATION_TABS.ALL, categoryKey, personCode, before, limit } = req.query;
   const result = await listService.listNotifications({
     uniqueCode: req.user.uniqueCode,
     tab,
     categoryKey,
+    personCode,
     before,
     limit,
   });
@@ -53,6 +54,17 @@ const markAllRead = handleNotificationRoute('markAllRead', async (req) => {
   };
 });
 
+const markScopeRead = handleNotificationRoute('markScopeRead', async (req) => {
+  const { uniqueCode } = req.user;
+  const { tab = NOTIFICATION_TABS.ALL, categoryKey, personCode } = req.body;
+  await readService.markScopeRead({ uniqueCode, tab, categoryKey, personCode });
+  return {
+    status: HTTP.OK,
+    message: 'Marked scope as read',
+    data: toCountsResponse(await syncNotificationCounts(uniqueCode)),
+  };
+});
+
 const listViewers = handleNotificationRoute('listViewers', async (req) => ({
   status: HTTP.OK,
   message: 'Viewers retrieved',
@@ -72,4 +84,13 @@ const setLike = handleNotificationRoute('setLike', async (req) => ({
   }),
 }));
 
-module.exports = { listNotifications, listTabs, getCounts, markRead, markAllRead, listViewers, setLike };
+module.exports = {
+  listNotifications,
+  listTabs,
+  getCounts,
+  markRead,
+  markAllRead,
+  markScopeRead,
+  listViewers,
+  setLike,
+};

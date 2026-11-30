@@ -6,6 +6,7 @@ const Message = require('../message/message.model');
 const { CHAT_TYPES } = require('../shared/chat.constant');
 const { resolveParticipants } = require('../shared/chat.participant.resolver');
 const { verifyUserAccess } = require('../shared/chat.access.service');
+const { attachProfilePics } = require('../shared/chat.participant.profile');
 
 const toObjectId = (value) => new mongoose.Types.ObjectId(String(value));
 
@@ -15,15 +16,20 @@ const getUserChats = async (userId) => {
     .sort({ lastMessageTime: -1 })
     .lean();
 
-  return chats.map(({ favoriteFor = [], hiddenFor, ...chat }) => ({
-    ...chat,
-    isFavorite: favoriteFor.some((id) => String(id) === String(userId)),
-    unreadCount: chat.unreadCount?.[String(userId)] || 0,
-    participants:
-      chat.type === CHAT_TYPES.INDIVIDUAL
-        ? chat.participants.filter((participant) => String(participant.userId) !== String(userId))
-        : chat.participants,
-  }));
+  return Promise.all(
+    chats.map(async ({ favoriteFor = [], hiddenFor, ...chat }) => {
+      const visibleParticipants =
+        chat.type === CHAT_TYPES.INDIVIDUAL
+          ? chat.participants.filter((participant) => String(participant.userId) !== String(userId))
+          : chat.participants;
+      return {
+        ...chat,
+        isFavorite: favoriteFor.some((id) => String(id) === String(userId)),
+        unreadCount: chat.unreadCount?.[String(userId)] || 0,
+        participants: await attachProfilePics(visibleParticipants),
+      };
+    })
+  );
 };
 
 const getOrCreateIndividualChat = async ({ me, targetUniqueCode }) => {

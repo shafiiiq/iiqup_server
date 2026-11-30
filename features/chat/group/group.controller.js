@@ -13,8 +13,13 @@ const announce = async (chat, actor, events) => {
 
 const createGroupChat = handleChatRoute('createGroupChat', 'Failed to create group chat', async (req) => {
   const { id, uniqueCode, userType } = req.user;
-  const { name, participants } = req.body;
-  const { chat, actorName } = await groupService.createGroupChat({ creator: { id, uniqueCode }, name, participants });
+  const { name, participants, avatarPath } = req.body;
+  const { chat, actorName } = await groupService.createGroupChat({
+    creator: { id, uniqueCode },
+    name,
+    participants,
+    avatarPath,
+  });
   await announce(chat, { id, name: actorName, userType }, [{ event: 'created', targetNames: [] }]);
   return { status: HTTP.CREATED, message: 'Group chat created', data: chat };
 });

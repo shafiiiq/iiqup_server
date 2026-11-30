@@ -17,7 +17,7 @@ const listReplies = handleNotificationRoute('listReplies', async (req) => {
 });
 
 const createReply = handleNotificationRoute('createReply', async (req) => {
-  const { text, mentions, attachments, parentReplyId } = req.body;
+  const { text, mentions, attachments, parentReplyId, clientRequestId } = req.body;
   return {
     status: HTTP.CREATED,
     message: 'Reply created',
@@ -29,6 +29,7 @@ const createReply = handleNotificationRoute('createReply', async (req) => {
       attachments,
       featureLinks: req.body.featureLinks,
       parentReplyId,
+      clientRequestId,
     }),
   };
 });

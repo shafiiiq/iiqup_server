@@ -29,6 +29,7 @@ const recordNotificationActivity = async ({
   title,
   body = '',
   pushBodyByUniqueCode = {},
+  tapIntentByUniqueCode = {},
   isSilent = false,
   activityType,
   replyId = null,
@@ -53,6 +54,7 @@ const recordNotificationActivity = async ({
         title,
         body,
         pushBodyByUniqueCode,
+        tapIntentByUniqueCode,
         actorUniqueCode,
         replyId,
       });

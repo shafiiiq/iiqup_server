@@ -69,6 +69,7 @@ const dispatchMessageToUser = async (uniqueCode, message) => {
 const buildNotificationMessage = (payload, uniqueCode) => {
   const {
     notificationId,
+    replyId,
     pushId,
     sequence,
     title,
@@ -87,6 +88,7 @@ const buildNotificationMessage = (payload, uniqueCode) => {
     data: toStringMap({
       kind: 'notification',
       notificationId,
+      replyId,
       pushId,
       sequence,
       title,

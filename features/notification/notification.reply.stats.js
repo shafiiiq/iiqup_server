@@ -1,16 +1,12 @@
 const NotificationReply = require('./notification.reply.model');
+const { buildUnseenReplyQuery } = require('./notification.query.builder');
 
 const countUnseenRepliesByNotification = async (notificationIds, uniqueCode) => {
   if (notificationIds.length === 0) return new Map();
 
   const groups = await NotificationReply.aggregate([
     {
-      $match: {
-        notificationId: { $in: notificationIds },
-        deletedAt: null,
-        'author.uniqueCode': { $ne: uniqueCode },
-        'viewedBy.uniqueCode': { $ne: uniqueCode },
-      },
+      $match: { notificationId: { $in: notificationIds }, ...buildUnseenReplyQuery(uniqueCode) },
     },
     { $group: { _id: '$notificationId', count: { $sum: 1 } } },
   ]);
@@ -21,12 +17,7 @@ const countUnseenRepliesByNotification = async (notificationIds, uniqueCode) => 
 const getReplySummary = async (notificationId, uniqueCode) => {
   const [total, unseen] = await Promise.all([
     NotificationReply.countDocuments({ notificationId, deletedAt: null }),
-    NotificationReply.countDocuments({
-      notificationId,
-      deletedAt: null,
-      'author.uniqueCode': { $ne: uniqueCode },
-      'viewedBy.uniqueCode': { $ne: uniqueCode },
-    }),
+    NotificationReply.countDocuments({ notificationId, ...buildUnseenReplyQuery(uniqueCode) }),
   ]);
   return { total, unseen };
 };

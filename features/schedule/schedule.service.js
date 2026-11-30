@@ -16,7 +16,11 @@ const { listInvolvedCodes } = require('./schedule.involved');
 
 const listSchedules = async ({ uniqueCode, date }) => {
   assertValidScheduleDate(date);
-  const schedules = await Schedule.find({ date, ...buildVisibleScheduleFilter(uniqueCode) })
+  const schedules = await Schedule.find({
+    date,
+    status: { $ne: SCHEDULE_STATUS.CANCELLED },
+    ...buildVisibleScheduleFilter(uniqueCode),
+  })
     .sort({ time: 1, _id: 1 })
     .lean();
   return presentSchedules(schedules, uniqueCode);
@@ -29,6 +33,7 @@ const countSchedulesByDate = async ({ uniqueCode, from, to }) => {
     {
       $match: {
         date: { $gte: from, $lte: to },
+        status: { $ne: SCHEDULE_STATUS.CANCELLED },
         ...buildVisibleScheduleFilter(uniqueCode),
       },
     },

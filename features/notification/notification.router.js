@@ -40,14 +40,17 @@ router.get(
 router.post('/compose', composeController.composeMessage);
 router.get('/summary', summaryController.getSummary);
 router.get('/categories', summaryController.searchCategories);
+router.post('/categories', categoryController.createCategory);
 router.get('/categories/:categoryKey/members', categoryController.listMembers);
 router.post('/categories/:categoryKey/members', categoryController.addMembers);
 router.delete('/categories/:categoryKey/members/:uniqueCode', categoryController.removeMember);
 router.put('/categories/:categoryKey/avatar', categoryController.setAvatar);
+router.get('/categories/:categoryKey/media', categoryController.listMedia);
 router.get('/attachment-features', featureController.listFeatures);
 router.get('/attachment-features/:featureKey/documents', featureController.searchDocuments);
 router.get('/:id/replies/summary', replySummaryController.getReplySummary);
 router.put('/read-all', controller.markAllRead);
+router.put('/read-scope', controller.markScopeRead);
 router.put('/replies/:replyId/like', replyController.setReplyLike);
 router.put('/replies/:replyId/text', manageController.editReply);
 router.put('/replies/:replyId/restore', manageController.restoreReply);

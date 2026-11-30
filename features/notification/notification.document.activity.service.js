@@ -15,7 +15,7 @@ const { toUniqueCodes } = require('./notification.create.service');
 const { buildFeatureLinkFromDocument } = require('./notification.feature.service');
 const { postSystemReply } = require('./notification.system.reply.service');
 const { resolveCurrentPdfVersion } = require('./notification.feature.version');
-const { resolveNextSigner, buildRecipientBodies } = require('./notification.document.turn');
+const { resolveNextSigner, buildRecipientBodies, buildRecipientTapIntents } = require('./notification.document.turn');
 
 const WITHOUT_TIMESTAMP_UPDATE = { timestamps: false };
 const NO_NEXT_SIGNER = { slot: null, ownerCodes: [], name: '' };
@@ -102,6 +102,7 @@ const announceDocumentActivity = async ({ sourceKey, document, actorUniqueCode, 
       recipientCodes,
       nextSigner,
     });
+    const tapIntentByUniqueCode = buildRecipientTapIntents({ recipientCodes, nextSigner });
     const pushTitle = isAmendment ? `${actorName} - Amendment` : isEdited ? `${actorName} - Edited` : actorName
     const source = { modelKey: featureLink.modelKey, documentId: String(document._id) };
 
@@ -120,6 +121,7 @@ const announceDocumentActivity = async ({ sourceKey, document, actorUniqueCode, 
         title: `${isEdited ? 'Edited ' : ''}${featureLink.label}${isAmendment ? ' amendment' : ''} sent for approval`,
         body: message.body,
         pushBodyByUniqueCode,
+        tapIntentByUniqueCode,
         source,
         actions: [buildOpenAction(featureLink)],
         featureLinks: [featureLink],
@@ -135,6 +137,7 @@ const announceDocumentActivity = async ({ sourceKey, document, actorUniqueCode, 
       pushTitle,
       pushBody: message.body,
       pushBodyByUniqueCode,
+      tapIntentByUniqueCode,
       featureLinks: [featureLink],
     });
   } catch (error) {

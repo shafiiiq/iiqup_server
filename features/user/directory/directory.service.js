@@ -5,7 +5,7 @@ const Mechanic = require('../mechanic/mechanic.model')
 const Operator = require('../operator/operator.model')
 const { buildDirectoryFilter } = require('./directory.helper')
 
-const DIRECTORY_FIELDS = 'name email uniqueCode userType'
+const DIRECTORY_FIELDS = 'name email uniqueCode userType profilePic.filePath'
 
 const fetchDirectoryUsers = async (search, limit) => {
   try {

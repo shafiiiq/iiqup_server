@@ -2,6 +2,7 @@ const HTTP = require('#shared/response/response.status');
 const { AppError } = require('#shared/errors/error.http');
 const { handleChatRoute, assertObjectId } = require('../shared/chat.route.handler');
 const { requireChat } = require('../shared/chat.access.service');
+const { attachProfilePics } = require('../shared/chat.participant.profile');
 const listService = require('./list.service');
 
 const getUserChats = handleChatRoute('getUserChats', 'Failed to retrieve chats', async (req) => ({
@@ -18,7 +19,8 @@ const getOrCreateIndividualChat = handleChatRoute('getOrCreateIndividualChat', '
 
 const getChatDetails = handleChatRoute('getChatDetails', 'Failed to retrieve chat', async (req) => {
   const chatId = assertObjectId(req.params.chatId, 'chat id');
-  return { message: 'Chat retrieved', data: await requireChat(chatId, req.user.id) };
+  const chat = await requireChat(chatId, req.user.id);
+  return { message: 'Chat retrieved', data: { ...chat, participants: await attachProfilePics(chat.participants) } };
 });
 
 const setFavorite = handleChatRoute('setFavorite', 'Failed to update favorite', async (req) => {

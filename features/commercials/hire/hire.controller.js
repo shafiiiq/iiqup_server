@@ -16,6 +16,8 @@ const { HIRE_ORDER_ACTIVITY_SOURCE_KEY } = require('./hire.activity.registration
 const { notifyDocumentTasksChanged } = require('#core/document/document.task.notification')
 const { markDocumentEmailedToSupplier } = require('#core/document/document.supplier.email.service')
 const { badRequest, notFoundOrServerError, genericError } = require('./hire.helper')
+const { releaseDraftSafely } = require('#core/document/document.draft.service')
+const { HIRE_ORDER_DRAFT_SOURCE_KEY } = require('./hire.draft.registration')
 
 const addHireOrder = async (req, res) => {
   try {
@@ -44,6 +46,7 @@ const addHireOrder = async (req, res) => {
     }
 
     const hireOrder = await hireOrderService.createHireOrder(hireOrderData)
+    await releaseDraftSafely({ sourceKey: HIRE_ORDER_DRAFT_SOURCE_KEY, reference: hireOrder.hireOrderRef })
     hireOrderPdf.requestInBackground({ documentId: hireOrder.hireOrderRef, user: req.user })
     hireOrderActivity.recordCreated({ document: hireOrder, actorUniqueCode: req.user?.uniqueCode })
 

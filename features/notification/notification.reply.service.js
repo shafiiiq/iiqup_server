@@ -30,6 +30,18 @@ const {
 
 const normalizeAttachments = normalizeAttachmentInputs;
 
+const DUPLICATE_KEY_ERROR_CODE = 11000;
+
+const findExistingReply = (uniqueCode, clientRequestId) =>
+  clientRequestId
+    ? NotificationReply.findOne({ 'author.uniqueCode': uniqueCode, clientRequestId }).lean()
+    : null;
+
+const serializeExistingReply = async (existingReply, uniqueCode) => {
+  const [withPreview] = await withParentPreviews([serializeReply(existingReply, uniqueCode)]);
+  return withPreview;
+};
+
 const buildPreview = (reply) => {
   if (reply.text) return reply.text.slice(0, PUSH_BODY_PREVIEW_LENGTH);
   if (reply.featureLinks?.length) return reply.featureLinks[0].title;
@@ -79,7 +91,18 @@ const notifyReplyParticipants = async ({ reply, author, parent, mentionCodes, pa
   });
 };
 
-const createReply = async ({ notificationId, featureLinks, uniqueCode, text = '', mentions = [], attachments = [], parentReplyId = null }) => {
+const createReply = async ({
+  notificationId,
+  featureLinks,
+  uniqueCode,
+  text = '',
+  mentions = [],
+  attachments = [],
+  parentReplyId = null,
+  clientRequestId = null,
+}) => {
+  const existingReply = await findExistingReply(uniqueCode, clientRequestId);
+  if (existingReply) return serializeExistingReply(existingReply, uniqueCode);
   const links = await resolveFeatureLinks(featureLinks);
   const isRectifyRequested = COMPLAINT_RECTIFY_TOKEN_PATTERN.test(String(text));
   const cleanedText = String(text).replace(COMPLAINT_RECTIFY_TOKEN_PATTERN, '$1').trim();
@@ -98,17 +121,24 @@ const createReply = async ({ notificationId, featureLinks, uniqueCode, text = ''
   const mentionedActors = await resolveActorsByUniqueCodes(toUniqueCodes(mentions));
   const mentionCodes = mentionedActors.map((actor) => actor.uniqueCode).filter((code) => code !== uniqueCode);
 
-  const created = await NotificationReply.create({
-    notificationId,
-    author,
-    text: trimmedText,
-    mentions: mentionCodes,
-    attachments: replyAttachments,
-    featureLinks: links,
-    parentReplyId,
-    viewedBy: [{ uniqueCode }],
-  });
-  const reply = created.toObject();
+  let reply;
+  try {
+    const created = await NotificationReply.create({
+      notificationId,
+      author,
+      text: trimmedText,
+      mentions: mentionCodes,
+      attachments: replyAttachments,
+      featureLinks: links,
+      parentReplyId,
+      viewedBy: [{ uniqueCode }],
+      clientRequestId: clientRequestId || null,
+    });
+    reply = created.toObject();
+  } catch (error) {
+    if (error.code !== DUPLICATE_KEY_ERROR_CODE || !clientRequestId) throw error;
+    return serializeExistingReply(await findExistingReply(uniqueCode, clientRequestId), uniqueCode);
+  }
 
   await Notification.updateOne({ _id: notificationId }, { $inc: { replyCount: 1 } });
   if (rectifiedComplaint) {

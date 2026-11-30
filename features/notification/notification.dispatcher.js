@@ -21,6 +21,7 @@ const buildPushPayload = (notification, counts, overrides = {}) => {
     notificationKind: notification.kind,
     title: overrides.title ?? notification.title,
     body: overrides.body ?? notification.body,
+    tapIntent: overrides.tapIntent ?? null,
     priority: notification.priority,
     unreadCount: counts.unread,
     totalUnread: counts.total,
@@ -62,6 +63,7 @@ const pushToUsers = async (notification, uniqueCodes, overrides, avatarActor = n
       const queuedPayload = buildPushPayload(notification, counts, {
         ...overrides,
         body: overrides?.pushBodyByUniqueCode?.[uniqueCode] ?? overrides?.body,
+        tapIntent: overrides?.tapIntentByUniqueCode?.[uniqueCode] ?? null,
         actorAvatarUrl,
         actor: avatarActor,
       });
@@ -90,13 +92,13 @@ const syncCountsForUsers = (uniqueCodes) =>
 const pushNotificationActivity = async (
   notification,
   uniqueCodes,
-  { title, body, pushBodyByUniqueCode = {}, actorUniqueCode, replyId = null }
+  { title, body, pushBodyByUniqueCode = {}, tapIntentByUniqueCode = {}, actorUniqueCode, replyId = null }
 ) => {
   const avatarActor = actorUniqueCode ? await resolveActorByUniqueCode(actorUniqueCode) : notification.actor;
   await pushToUsers(
     notification,
     uniqueCodes,
-    { title, body, pushBodyByUniqueCode, primaryAction: null, replyId },
+    { title, body, pushBodyByUniqueCode, tapIntentByUniqueCode, primaryAction: null, replyId },
     avatarActor
   );
   const silentAudience = notification.audience.filter((uniqueCode) => !uniqueCodes.includes(uniqueCode));
@@ -117,6 +119,7 @@ const notifyWithStage = async (notificationInput, setStage = () => {}) => {
   await pushToUsers(notification, notification.recipients, {
     imagePaths: notificationInput.pushImagePaths || [],
     pushBodyByUniqueCode: notificationInput.pushBodyByUniqueCode,
+    tapIntentByUniqueCode: notificationInput.tapIntentByUniqueCode,
   });
   return notification;
 };

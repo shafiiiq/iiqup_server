@@ -13,6 +13,7 @@ const SCHEDULE_STATUS = {
   AWAITING_CONFIRMATION: 'awaiting_confirmation',
   SCHEDULED: 'scheduled',
   COMPLETED: 'completed',
+  CANCELLED: 'cancelled',
 };
 const SCHEDULE_ACTIVE_STATUS_FILTER = { $in: [SCHEDULE_STATUS.SCHEDULED, null] };
 

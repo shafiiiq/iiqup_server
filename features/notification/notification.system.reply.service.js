@@ -12,6 +12,7 @@ const postSystemReply = async ({
   pushTitle,
   pushBody,
   pushBodyByUniqueCode = {},
+  tapIntentByUniqueCode = {},
   featureLinks = [],
   attachments = [],
 }) => {
@@ -37,6 +38,7 @@ const postSystemReply = async ({
     title: pushTitle,
     body: pushBody,
     pushBodyByUniqueCode,
+    tapIntentByUniqueCode,
     isSilent,
     activityType: 'reply',
     replyId: reply._id,

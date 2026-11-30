@@ -1,7 +1,9 @@
 const Notification = require('./notification.model');
 const NotificationReply = require('./notification.reply.model');
 const { listAvailableTabs } = require('./notification.list.service');
-const { buildTabQuery, buildUnreadQuery } = require('./notification.query.builder');
+const { buildTabQuery, buildUnreadQuery, buildUnseenReplyQuery } = require('./notification.query.builder');
+const { countUnseenRepliesByCategory, countUnseenRepliesTotal } = require('./notification.unseen.replies.service');
+const { resolveEventReceipts, attachPersonReceipts } = require('./notification.summary.receipts');
 const { resolveActorByUniqueCode } = require('./notification.actor.resolver');
 
 const PERSON_SUMMARY_LIMIT = 100;
@@ -53,7 +55,7 @@ const resolveLatestEvent = async (notification) => {
   const latest = candidates.reduce((current, candidate) => (new Date(candidate.at) > new Date(current.at) ? candidate : current));
   const actor = latest.eventType === 'like' ? await resolveActorByUniqueCode(latest.likerCode) : latest.actor;
 
-  return {
+  const event = {
     notificationId: String(notification._id),
     replyId: latest.replyId,
     eventType: latest.eventType,
@@ -61,10 +63,21 @@ const resolveLatestEvent = async (notification) => {
     actor: actor || null,
     at: latest.at,
   };
+  return { ...event, receipts: await resolveEventReceipts(notification, event) };
+};
+
+const resolvePendingReplyCount = (tab, replyCountByCategory, totalReplyCount) => {
+  if (tab.tab === 'category') return replyCountByCategory.get(tab.categoryKey) || 0;
+  if (tab.tab === 'all') return totalReplyCount;
+  return 0;
 };
 
 const listCategorySummaries = async (uniqueCode) => {
-  const tabs = await listAvailableTabs(uniqueCode);
+  const [tabs, replyCountByCategory, totalReplyCount] = await Promise.all([
+    listAvailableTabs(uniqueCode),
+    countUnseenRepliesByCategory(uniqueCode),
+    countUnseenRepliesTotal(uniqueCode),
+  ]);
   return Promise.all(
     tabs.map(async (tab) => {
       const query = await buildTabQuery({ uniqueCode, tab: tab.tab, categoryKey: tab.categoryKey });
@@ -72,6 +85,7 @@ const listCategorySummaries = async (uniqueCode) => {
       return {
         tab,
         pendingCount: tab.pendingCount,
+        pendingReplyCount: resolvePendingReplyCount(tab, replyCountByCategory, totalReplyCount),
         latestEvent: latestNotification ? await resolveLatestEvent(latestNotification) : null,
       };
     })
@@ -118,20 +132,16 @@ const listPersonSummaries = async (uniqueCode) => {
       },
     ]),
     NotificationReply.aggregate([
-      {
-        $match: {
-          notificationId: { $in: visibleNotificationIds },
-          'author.uniqueCode': { $ne: uniqueCode },
-          'viewedBy.uniqueCode': { $ne: uniqueCode },
-        },
-      },
+      { $match: { notificationId: { $in: visibleNotificationIds }, ...buildUnseenReplyQuery(uniqueCode) } },
       { $group: { _id: '$author.uniqueCode', count: { $sum: 1 } } },
     ]),
   ]);
 
   const people = new Map();
   const getEntry = (personCode, person) => {
-    if (!people.has(personCode)) people.set(personCode, { person, pendingCount: 0, latestEvent: null });
+    if (!people.has(personCode)) {
+      people.set(personCode, { person, pendingCount: 0, pendingReplyCount: 0, latestEvent: null });
+    }
     return people.get(personCode);
   };
   const offerEvent = (entry, event) => {
@@ -158,14 +168,19 @@ const listPersonSummaries = async (uniqueCode) => {
       at: group.at,
     })
   );
-  [...unreadNotificationGroups, ...unseenReplyGroups].forEach((group) => {
+  unreadNotificationGroups.forEach((group) => {
     const entry = people.get(group._id);
     if (entry) entry.pendingCount += group.count;
   });
+  unseenReplyGroups.forEach((group) => {
+    const entry = people.get(group._id);
+    if (entry) entry.pendingReplyCount += group.count;
+  });
 
-  return [...people.values()]
+  const sortedPeople = [...people.values()]
     .sort((first, second) => new Date(second.latestEvent.at) - new Date(first.latestEvent.at))
     .slice(0, PERSON_SUMMARY_LIMIT);
+  return attachPersonReceipts(sortedPeople);
 };
 
 module.exports = { listCategorySummaries, listPersonSummaries };

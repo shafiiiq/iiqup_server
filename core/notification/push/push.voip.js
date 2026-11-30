@@ -15,6 +15,7 @@ let hasWarnedAboutConfiguration = false;
 const buildVoipPayload = (payload) => ({
   kind: 'notification',
   notificationId: String(payload.notificationId),
+  replyId: payload.replyId ? String(payload.replyId) : null,
   pushId: String(payload.pushId || ''),
   title: payload.title || '',
   body: payload.body || '',

@@ -7,9 +7,12 @@ require('./hire.signature.registration')
 const hireTasks = require('./hire.tasks')
 const { createTaskHandler } = require('#shared/tasks/task.handler')
 const { paginationMiddleware } = require('#middlewares/pagination.middleware')
+const { createDocumentDraftRouter } = require('#core/document/document.draft.router')
+const { HIRE_ORDER_DRAFT_SOURCE_KEY } = require('./hire.draft.registration')
 
 const upload = multer({ storage: multer.memoryStorage() })
 
+router.use('/draft', createDocumentDraftRouter(HIRE_ORDER_DRAFT_SOURCE_KEY))
 router.get('/get-all-hire-orders', paginationMiddleware, controller.getAllHireOrders)
 router.get('/company-details', controller.getCompanyDetails)
 router.get('/check-latest-hire-order-ref', controller.getLatestHireOrderRef)

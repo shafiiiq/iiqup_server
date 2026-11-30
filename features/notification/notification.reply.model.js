@@ -13,6 +13,7 @@ const notificationReplySchema = new mongoose.Schema(
     parentReplyId: { type: mongoose.Schema.Types.ObjectId, default: null },
     likes: { type: [likeSchema], default: [] },
     viewedBy: { type: [viewReceiptSchema], default: [] },
+    clientRequestId: { type: String, default: null },
     deletedAt: { type: Date, default: null },
     editedAt: { type: Date, default: null },
   },
@@ -20,5 +21,9 @@ const notificationReplySchema = new mongoose.Schema(
 );
 
 notificationReplySchema.index({ notificationId: 1, createdAt: 1, _id: 1 });
+notificationReplySchema.index(
+  { 'author.uniqueCode': 1, clientRequestId: 1 },
+  { unique: true, partialFilterExpression: { clientRequestId: { $type: 'string' } } }
+);
 
 module.exports = mongoose.model('NotificationReply', notificationReplySchema);

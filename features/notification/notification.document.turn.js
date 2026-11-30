@@ -1,7 +1,7 @@
 const { resolveSignatureSource } = require('#core/signature/signature.registry')
 const { resolveSlotOwners } = require('#core/signature/signature.slot.owner')
 const { DOCUMENT_ACTIVITY_TYPE } = require('#core/document/document.activity.constant')
-const { YOUR_SIGNATURE_TURN_LINE, PLEASE_SIGN_SENTENCE } = require('./notification.constant')
+const { YOUR_SIGNATURE_TURN_LINE, PLEASE_SIGN_SENTENCE, SIGNATURE_TURN_TAP_INTENT } = require('./notification.constant')
 
 const pickNextSlot = ({ sourceKey, document, activityType, signing }) => {
   if (activityType === DOCUMENT_ACTIVITY_TYPE.SIGNED) return signing.pendingSlots[0] || null
@@ -34,4 +34,13 @@ const buildRecipientBodies = ({ activityType, body, recipientCodes, nextSigner }
   )
 }
 
-module.exports = { resolveNextSigner, buildRecipientBodies }
+const buildRecipientTapIntents = ({ recipientCodes, nextSigner }) => {
+  if (!nextSigner.slot) return {}
+  return Object.fromEntries(
+    recipientCodes
+      .filter((uniqueCode) => nextSigner.ownerCodes.includes(uniqueCode))
+      .map((uniqueCode) => [uniqueCode, SIGNATURE_TURN_TAP_INTENT])
+  )
+}
+
+module.exports = { resolveNextSigner, buildRecipientBodies, buildRecipientTapIntents }

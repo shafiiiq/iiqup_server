@@ -1,6 +1,6 @@
 const Notification = require('./notification.model');
 const NotificationReply = require('./notification.reply.model');
-const { buildUnreadQuery } = require('./notification.query.builder');
+const { buildUnreadQuery, buildUnseenReplyQuery } = require('./notification.query.builder');
 const { countUnseenDocuments } = require('#core/document/document.view.service');
 
 const countUnreadNotifications = (uniqueCode) => Notification.countDocuments(buildUnreadQuery(uniqueCode));
@@ -22,10 +22,8 @@ const countUnreadReplies = async (uniqueCode) => {
   if (visibleNotificationIds.length === 0) return 0;
   return NotificationReply.countDocuments({
     notificationId: { $in: visibleNotificationIds },
-    deletedAt: null,
-    'author.uniqueCode': { $ne: uniqueCode },
+    ...buildUnseenReplyQuery(uniqueCode),
     mentions: { $ne: uniqueCode },
-    'viewedBy.uniqueCode': { $ne: uniqueCode },
   });
 };
 

@@ -10,6 +10,8 @@ router.post('/live-activity/start-token', controller.registerActivityStartToken)
 router.post('/live-activity/token', controller.registerActivityToken);
 router.post('/live-activity/dismissed', controller.releaseActivity);
 router.post('/', controller.createSchedule);
+router.put('/:scheduleId', controller.updateSchedule);
+router.post('/:scheduleId/cancel', controller.cancelSchedule);
 router.post('/:scheduleId/confirm', controller.confirmSchedule);
 router.post('/:scheduleId/complete', controller.completeSchedule);
 router.post('/:scheduleId/acknowledge', controller.acknowledgeSchedule);

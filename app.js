@@ -22,6 +22,7 @@ registerSignupSocket(app.get('io'));
 
 registerMiddlewares(app);
 registerRoutes(app);
+require('./workers/signature.reminder.worker');
 
 app.get('/', (req, res) => res.send('Server is running!'));
 

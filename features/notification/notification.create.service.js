@@ -4,7 +4,7 @@ const { isRegisteredModelKey, findScreenDefinition } = require('#core/registry/m
 const Notification = require('./notification.model');
 const { resolveActorByUniqueCode, resolveActorsByUniqueCodes } = require('./notification.actor.resolver');
 const { getCategoryMemberCodes, registerCategoryParticipants } = require('./notification.category.members.service');
-const { NOTIFICATION_PRIORITIES, DEFAULT_PRIORITY } = require('./notification.constant');
+const { NOTIFICATION_PRIORITIES, DEFAULT_PRIORITY, PRIVATE_CATEGORY_KEYS } = require('./notification.constant');
 
 const APP_PLATFORMS = ['app', 'both'];
 
@@ -51,7 +51,9 @@ const createNotification = async ({
     .filter((uniqueCode) => uniqueCode !== actorUniqueCode);
 
   const resolvedCategoryKey = categoryKey || source?.modelKey || null;
-  const categoryMemberCodes = resolvedCategoryKey ? await getCategoryMemberCodes(resolvedCategoryKey) : [];
+  const isPrivateCategory = PRIVATE_CATEGORY_KEYS.includes(resolvedCategoryKey);
+  const categoryMemberCodes =
+    resolvedCategoryKey && !isPrivateCategory ? await getCategoryMemberCodes(resolvedCategoryKey) : [];
 
   const recipientCodes = toUniqueCodes([...toUniqueCodes(recipients), ...mentionCodes, ...categoryMemberCodes]).filter(
     (uniqueCode) => uniqueCode !== actorUniqueCode
@@ -60,7 +62,7 @@ const createNotification = async ({
 
   const actor = actorUniqueCode ? await resolveActorByUniqueCode(actorUniqueCode) : null;
   const audience = toUniqueCodes([...recipientCodes, actorUniqueCode]);
-  if (resolvedCategoryKey) await registerCategoryParticipants(resolvedCategoryKey, audience);
+  if (resolvedCategoryKey && !isPrivateCategory) await registerCategoryParticipants(resolvedCategoryKey, audience);
 
   const notification = await Notification.create({
     title,

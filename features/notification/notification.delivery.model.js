@@ -37,6 +37,7 @@ const notificationDeliverySchema = new mongoose.Schema(
     actor: { type: deliveryActorSchema, default: null },
     primaryAction: { type: deliveryPrimaryActionSchema, default: null },
     imagePaths: { type: [String], default: [] },
+    tapIntent: { type: String, default: null },
     status: {
       type: String,
       enum: Object.values(NOTIFICATION_DELIVERY_STATUSES),

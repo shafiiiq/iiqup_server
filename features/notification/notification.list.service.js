@@ -1,4 +1,5 @@
 const Notification = require('./notification.model');
+const NotificationCategory = require('./notification.category.model');
 const { paginateByCursor, clampLimit } = require('#shared/pagination/pagination.cursor');
 const { buildTabQuery } = require('./notification.query.builder');
 const { resolveSourceAttachments } = require('./notification.attachment.resolver');
@@ -9,8 +10,10 @@ const { resolveCategoryLabels, resolveCategoryAvatars } = require('./notificatio
 const { buildNotificationReceiptSummaries } = require('./notification.receipt.service');
 const { NOTIFICATION_LIST_LIMIT, NOTIFICATION_TABS } = require('./notification.constant');
 
-const listNotifications = async ({ uniqueCode, tab, categoryKey, before, limit }) => {
-  const query = await buildTabQuery({ uniqueCode, tab, categoryKey });
+const listNotifications = async ({ uniqueCode, tab, categoryKey, personCode, before, limit }) => {
+  const tabQuery = await buildTabQuery({ uniqueCode, tab, categoryKey });
+  const query =
+    typeof personCode === 'string' && personCode ? { ...tabQuery, 'actor.uniqueCode': personCode } : tabQuery;
   const { items, pagination } = await paginateByCursor(Notification, query, {
     cursor: before,
     limit: clampLimit(limit, NOTIFICATION_LIST_LIMIT.DEFAULT, NOTIFICATION_LIST_LIMIT.MAX),
@@ -42,12 +45,14 @@ const listNotifications = async ({ uniqueCode, tab, categoryKey, before, limit }
 };
 
 const listAvailableTabs = async (uniqueCode) => {
-  const [categoryKeys, unread, mentionsUnread, unreadByCategory] = await Promise.all([
+  const [notificationCategoryKeys, memberCategoryKeys, unread, mentionsUnread, unreadByCategory] = await Promise.all([
     Notification.distinct('categoryKey', { audience: uniqueCode, categoryKey: { $ne: null } }),
+    NotificationCategory.distinct('key', { members: uniqueCode }),
     countUnreadNotifications(uniqueCode),
     countUnreadMentions(uniqueCode),
     countUnreadByCategory(uniqueCode),
   ]);
+  const categoryKeys = [...new Set([...notificationCategoryKeys, ...memberCategoryKeys])];
   const [labels, avatars] = await Promise.all([
     resolveCategoryLabels(categoryKeys),
     resolveCategoryAvatars(categoryKeys),

@@ -43,6 +43,7 @@ const serializeSchedule = (schedule, actorByCode, viewerCode) => {
   const kind = schedule.kind || SCHEDULE_KINDS.WORK;
   const status = schedule.status || SCHEDULE_STATUS.SCHEDULED;
   const isParticipant = (schedule.participantCodes || []).includes(viewerCode);
+  const isModifiable = status === SCHEDULE_STATUS.SCHEDULED || status === SCHEDULE_STATUS.AWAITING_CONFIRMATION;
 
   return {
     id: String(schedule._id),
@@ -66,6 +67,7 @@ const serializeSchedule = (schedule, actorByCode, viewerCode) => {
       kind === SCHEDULE_KINDS.WORK &&
       status === SCHEDULE_STATUS.SCHEDULED &&
       listInvolvedCodes(schedule).includes(viewerCode),
+    canManage: schedule.createdByCode === viewerCode && isModifiable,
   };
 };
 

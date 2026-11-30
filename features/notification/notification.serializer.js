@@ -63,10 +63,12 @@ const serializeReply = (reply, uniqueCode) => ({
 const serializeQueuedDelivery = (delivery, actorAvatarUrl, imageUrls = []) => ({
   kind: 'notification',
   notificationId: String(delivery.notificationId),
+  replyId: delivery.replyId ? String(delivery.replyId) : null,
   pushId: delivery.pushId,
   sequence: delivery.sequence,
   title: delivery.title,
   body: delivery.body || '',
+  tapIntent: delivery.tapIntent || null,
   priority: delivery.priority,
   actorName: delivery.actor?.name || '',
   actorUniqueCode: delivery.actor?.uniqueCode || '',
