@@ -1,3 +1,4 @@
+const logger = require('#shared/logger/logger');
 const Schedule = require('./schedule.model');
 const {
   SCHEDULE_KINDS,
@@ -47,11 +48,20 @@ const buildReminderContent = (schedule) => {
 
 const sendReminder = async (schedule, nowMs) => {
   const recipientCodes = listReminderRecipientCodes(schedule);
-  if (recipientCodes.length === 0) return;
+  if (recipientCodes.length === 0) {
+    logger.info(`[schedule.reminder] schedule ${schedule._id} has no recipients`);
+    return;
+  }
 
   const details = buildBannerDetails(schedule);
   const activityCodes = await startScheduleActivities({ schedule, recipientCodes, details });
-  if (!isReminderDue(schedule, nowMs)) return;
+  logger.info(
+    `[schedule.reminder] schedule ${schedule._id} recipients=${recipientCodes.join(',')} liveActivityCodes=${activityCodes.join(',')}`
+  );
+  if (!isReminderDue(schedule, nowMs)) {
+    logger.info(`[schedule.reminder] schedule ${schedule._id} reminder not due`);
+    return;
+  }
 
   const claimed = await Schedule.findOneAndUpdate(
     {
@@ -61,12 +71,14 @@ const sendReminder = async (schedule, nowMs) => {
     },
     { $set: { lastReminderAt: new Date(nowMs) } }
   ).lean();
-  if (!claimed) return;
+  if (!claimed) {
+    logger.info(`[schedule.reminder] schedule ${schedule._id} reminder already claimed`);
+    return;
+  }
 
   const content = buildReminderContent(schedule);
-  const bannerCodes = recipientCodes.filter((uniqueCode) => !activityCodes.includes(uniqueCode));
-  await Promise.allSettled(
-    bannerCodes.map((uniqueCode) =>
+  const bannerResults = await Promise.allSettled(
+    recipientCodes.map((uniqueCode) =>
       sendScheduleBanner({
         uniqueCode,
         scheduleId: String(schedule._id),
@@ -76,6 +88,14 @@ const sendReminder = async (schedule, nowMs) => {
       })
     )
   );
+  bannerResults.forEach((bannerResult, index) => {
+    if (bannerResult.status === 'rejected') {
+      logger.error(
+        `[schedule.reminder] banner for ${recipientCodes[index]} schedule ${schedule._id} threw: ${bannerResult.reason?.stack || bannerResult.reason}`
+      );
+    }
+  });
+  logger.info(`[schedule.reminder] schedule ${schedule._id} banners sent to ${recipientCodes.join(',')}`);
 };
 
 const closeExpiredReminders = async (todayKey) => {
@@ -100,7 +120,17 @@ const sendDueScheduleReminders = async () => {
     status: SCHEDULE_ACTIVE_STATUS_FILTER,
     reminderClosedAt: null,
   }).lean();
-  await Promise.allSettled(todaySchedules.map((schedule) => sendReminder(schedule, nowMs)));
+  if (todaySchedules.length > 0) {
+    logger.info(`[schedule.reminder] sweep ${todayKey} found ${todaySchedules.length} schedules`);
+  }
+  const sweepResults = await Promise.allSettled(todaySchedules.map((schedule) => sendReminder(schedule, nowMs)));
+  sweepResults.forEach((sweepResult, index) => {
+    if (sweepResult.status === 'rejected') {
+      logger.error(
+        `[schedule.reminder] schedule ${todaySchedules[index]._id} failed: ${sweepResult.reason?.stack || sweepResult.reason}`
+      );
+    }
+  });
   await closeExpiredReminders(todayKey);
 };
 

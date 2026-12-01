@@ -5,6 +5,7 @@ const scheduleActivityTokenSchema = new mongoose.Schema(
     uniqueCode: { type: String, required: true },
     scheduleId: { type: String, default: null },
     token: { type: String, required: true },
+    accentHex: { type: String, default: '' },
     expiresAt: { type: Date, default: null },
   },
   { timestamps: true }

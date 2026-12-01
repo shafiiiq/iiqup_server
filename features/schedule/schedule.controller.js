@@ -37,6 +37,12 @@ const createSchedule = handleScheduleRoute('createSchedule', async (req) => ({
   }),
 }));
 
+const listMeetingTasks = handleScheduleRoute('listMeetingTasks', async (req) => ({
+  status: HTTP.OK,
+  message: 'Meeting tasks retrieved',
+  data: await scheduleService.listMeetingTasks({ uniqueCode: req.user.uniqueCode, since: req.query.since }),
+}));
+
 const searchAssignees = handleScheduleRoute('searchAssignees', async (req) => ({
   status: HTTP.OK,
   message: 'Assignees retrieved',
@@ -102,6 +108,7 @@ const registerActivityStartToken = handleScheduleRoute('registerActivityStartTok
   data: await scheduleActivityTokenService.registerStartToken({
     uniqueCode: req.user.uniqueCode,
     token: req.body.token,
+    accentHex: req.body.accentHex,
   }),
 }));
 
@@ -133,6 +140,7 @@ module.exports = {
   listSchedules,
   countSchedules,
   createSchedule,
+  listMeetingTasks,
   searchAssignees,
   confirmSchedule,
   completeSchedule,

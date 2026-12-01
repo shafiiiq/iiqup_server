@@ -17,8 +17,8 @@ const buildActionSpec = (schedule) =>
     ? { primaryActionKey: 'acknowledge', primaryActionTitle: 'Got it', secondaryActionTitle: 'Update Schedule' }
     : { primaryActionKey: 'complete', primaryActionTitle: 'Work Completed', secondaryActionTitle: 'Update Follow-up' };
 
-const buildStartRequest = (schedule, details, uniqueCode) => {
-  const syncPayload = buildSyncPayload(uniqueCode);
+const buildStartRequest = (schedule, details, startToken) => {
+  const syncPayload = buildSyncPayload(startToken.uniqueCode);
   return {
     event: 'start',
     attributesType: LIVE_ACTIVITY_ATTRIBUTES_TYPE,
@@ -32,9 +32,9 @@ const buildStartRequest = (schedule, details, uniqueCode) => {
       meetingLine: details.meetingLine,
       participantsLine: details.participantsLine,
       createdByLine: details.createdByLine,
-      dayStartSeconds: details.dayStartMs / MILLISECONDS_PER_SECOND,
+      progressStartSeconds: Date.now() / MILLISECONDS_PER_SECOND,
       targetSeconds: details.targetMs / MILLISECONDS_PER_SECOND,
-      accentHex: details.accentColor,
+      accentHex: startToken.accentHex || details.accentColor,
       syncUrl: syncPayload.syncUrl || '',
       syncToken: syncPayload.syncToken || '',
       ...buildActionSpec(schedule),
@@ -44,10 +44,22 @@ const buildStartRequest = (schedule, details, uniqueCode) => {
   };
 };
 
-const logRejectedStarts = (tokens, results) => {
+const logStartResults = (scheduleId, tokens, results) => {
   results.forEach((result, index) => {
-    const reason = result.status === 'rejected' ? result.reason : !result.value.success && result.value.reason;
-    if (reason) logger.warn(`[schedule.activity] start for ${tokens[index].uniqueCode} failed: ${reason}`);
+    const { uniqueCode } = tokens[index];
+    if (result.status === 'rejected') {
+      logger.error(
+        `[schedule.activity] start for ${uniqueCode} schedule ${scheduleId} threw: ${result.reason?.stack || result.reason}`
+      );
+      return;
+    }
+    if (result.value.success) {
+      logger.info(`[schedule.activity] start for ${uniqueCode} schedule ${scheduleId} accepted by APNs`);
+      return;
+    }
+    logger.warn(
+      `[schedule.activity] start for ${uniqueCode} schedule ${scheduleId} rejected: status ${result.value.status} reason ${result.value.reason || 'unknown'}`
+    );
   });
 };
 
@@ -67,17 +79,20 @@ const startScheduleActivities = async ({ schedule, recipientCodes, details }) =>
   if (pendingCodes.length === 0) return startedBefore;
 
   const startTokens = await ScheduleActivityToken.find({ uniqueCode: { $in: pendingCodes }, scheduleId: null }).lean();
-  if (startTokens.length === 0) return startedBefore;
+  if (startTokens.length === 0) {
+    logger.warn(`[schedule.activity] no start tokens for ${pendingCodes.join(',')} schedule ${schedule._id}`);
+    return startedBefore;
+  }
 
   const results = await Promise.allSettled(
     startTokens.map((entry) =>
       dispatchLiveActivityPush({
         deviceToken: entry.token,
-        ...buildStartRequest(schedule, details, entry.uniqueCode),
+        ...buildStartRequest(schedule, details, entry),
       })
     )
   );
-  logRejectedStarts(startTokens, results);
+  logStartResults(String(schedule._id), startTokens, results);
   await discardInvalidTokens(startTokens, results);
 
   const newlyStartedCodes = [

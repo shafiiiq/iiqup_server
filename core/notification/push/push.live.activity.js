@@ -17,13 +17,13 @@ const buildLiveActivityAps = ({ event, contentState, attributesType, attributes,
 });
 
 const dispatchLiveActivityPush = async ({ deviceToken, ...activityRequest }) => {
-  if (!isApnsConfigured()) return { success: false, reason: 'NotConfigured' };
+  if (!isApnsConfigured()) return { success: false, status: 0, reason: 'NotConfigured' };
   const result = await sendApnsRequest({
     deviceToken,
     payload: { aps: buildLiveActivityAps(activityRequest) },
     headers: LIVE_ACTIVITY_REQUEST_HEADERS,
   });
-  return { success: result.status === 200, reason: result.reason };
+  return { success: result.status === 200, status: result.status, reason: result.reason };
 };
 
 module.exports = { dispatchLiveActivityPush };

@@ -80,6 +80,26 @@ const createSchedule = async ({ uniqueCode, ...rawInput }) => {
   return presented;
 };
 
+const listMeetingTasks = async ({ uniqueCode, since }) => {
+  const sinceDate = new Date(since);
+  if (Number.isNaN(sinceDate.getTime())) throw new AppError('Invalid since date', HTTP.BAD_REQUEST);
+  const schedules = await Schedule.find({
+    kind: SCHEDULE_KINDS.MEETING,
+    $and: [
+      buildVisibleScheduleFilter(uniqueCode),
+      {
+        $or: [
+          { status: SCHEDULE_STATUS.AWAITING_CONFIRMATION },
+          { status: SCHEDULE_STATUS.SCHEDULED, updatedAt: { $gte: sinceDate } },
+        ],
+      },
+    ],
+  })
+    .sort({ updatedAt: -1, _id: -1 })
+    .lean();
+  return presentSchedules(schedules, uniqueCode);
+};
+
 const searchAssignees = async ({ term }) => {
   const trimmedTerm = String(term || '').trim();
   if (!trimmedTerm) return [];
@@ -96,4 +116,4 @@ const searchAssignees = async ({ term }) => {
   }));
 };
 
-module.exports = { listSchedules, countSchedulesByDate, createSchedule, searchAssignees };
+module.exports = { listSchedules, countSchedulesByDate, listMeetingTasks, createSchedule, searchAssignees };

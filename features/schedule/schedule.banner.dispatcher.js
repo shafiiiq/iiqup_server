@@ -63,7 +63,9 @@ const sendScheduleBanner = async ({
     uniqueCode,
     buildBannerMessage({ uniqueCode, bannerType, scheduleId, threadNotificationId, title, body, details })
   );
-  if (!result.success) {
+  if (result.success) {
+    logger.info(`[schedule.banner] ${bannerType} banner to ${uniqueCode} schedule ${scheduleId} delivered`);
+  } else {
     logger.warn(`[schedule.banner] banner to ${uniqueCode} not delivered: ${result.message || 'unknown'}`);
   }
   return result;

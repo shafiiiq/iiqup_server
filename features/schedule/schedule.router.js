@@ -5,6 +5,7 @@ const router = express.Router();
 
 router.get('/', controller.listSchedules);
 router.get('/counts', controller.countSchedules);
+router.get('/tasks', controller.listMeetingTasks);
 router.get('/assignees', controller.searchAssignees);
 router.post('/live-activity/start-token', controller.registerActivityStartToken);
 router.post('/live-activity/token', controller.registerActivityToken);
