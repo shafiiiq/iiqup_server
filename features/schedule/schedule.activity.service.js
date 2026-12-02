@@ -14,7 +14,7 @@ const ENDED_STATUS_LABEL = 'Done';
 
 const buildActionSpec = (schedule) =>
   schedule.kind === SCHEDULE_KINDS.MEETING
-    ? { primaryActionKey: 'acknowledge', primaryActionTitle: 'Got it', secondaryActionTitle: 'Update Schedule' }
+    ? { primaryActionKey: 'acknowledge', primaryActionTitle: 'Got it', secondaryActionTitle: 'Change Time' }
     : { primaryActionKey: 'complete', primaryActionTitle: 'Work Completed', secondaryActionTitle: 'Update Follow-up' };
 
 const buildStartRequest = (schedule, details, startToken) => {
@@ -39,7 +39,10 @@ const buildStartRequest = (schedule, details, startToken) => {
       syncToken: syncPayload.syncToken || '',
       ...buildActionSpec(schedule),
     },
-    contentState: { statusLabel: details.statusLabel },
+    contentState: {
+      statusLabel: details.statusLabel,
+      refreshedAtSeconds: Date.now() / MILLISECONDS_PER_SECOND,
+    },
     alert: { title: `${details.kindLabel} today`, body: schedule.title, sound: 'default' },
   };
 };
@@ -135,4 +138,24 @@ const endScheduleActivities = async (uniqueCodes, scheduleId) => {
   await ScheduleActivityToken.deleteMany({ _id: { $in: activityTokens.map((entry) => entry._id) } });
 };
 
-module.exports = { startScheduleActivities, endScheduleActivities };
+const updateScheduleActivities = async ({ schedule, uniqueCodes, details }) => {
+  const activityTokens = await ScheduleActivityToken.find({
+    uniqueCode: { $in: uniqueCodes },
+    scheduleId: String(schedule._id),
+  }).lean();
+  if (activityTokens.length === 0) return;
+
+  const refreshedAtSeconds = Date.now() / MILLISECONDS_PER_SECOND;
+  const results = await Promise.allSettled(
+    activityTokens.map((entry) =>
+      dispatchLiveActivityPush({
+        deviceToken: entry.token,
+        event: 'update',
+        contentState: { statusLabel: details.statusLabel, refreshedAtSeconds },
+      })
+    )
+  );
+  await discardInvalidTokens(activityTokens, results);
+};
+
+module.exports = { startScheduleActivities, endScheduleActivities, updateScheduleActivities };

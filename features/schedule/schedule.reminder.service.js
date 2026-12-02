@@ -11,7 +11,7 @@ const { toQatarDateKey, toScheduleInstantMs, formatTimeLabel } = require('./sche
 const { listInvolvedCodes } = require('./schedule.involved');
 const { sendScheduleBanner, dismissScheduleBanner } = require('./schedule.banner.dispatcher');
 const { buildBannerDetails } = require('./schedule.banner.details');
-const { startScheduleActivities } = require('./schedule.activity.service');
+const { startScheduleActivities, updateScheduleActivities } = require('./schedule.activity.service');
 
 const isReminderDue = (schedule, nowMs) => {
   if (!schedule.lastReminderAt) return true;
@@ -55,6 +55,7 @@ const sendReminder = async (schedule, nowMs) => {
 
   const details = buildBannerDetails(schedule);
   const activityCodes = await startScheduleActivities({ schedule, recipientCodes, details });
+  await updateScheduleActivities({ schedule, uniqueCodes: recipientCodes, details });
   logger.info(
     `[schedule.reminder] schedule ${schedule._id} recipients=${recipientCodes.join(',')} liveActivityCodes=${activityCodes.join(',')}`
   );
