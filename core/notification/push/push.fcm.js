@@ -6,7 +6,7 @@ const { buildSyncPayload } = require('../sync/sync.payload');
 const APNS_BUNDLE_ID = process.env.APNS_BUNDLE_ID || 'com.iiqup.ansarigroup';
 const APNS_EXPIRATION_SECONDS = 30 * 24 * 60 * 60;
 const APNS_COLLAPSE_ID_MAX_LENGTH = 64;
-const ANDROID_TTL_MILLISECONDS = APNS_EXPIRATION_SECONDS * 1000;
+const ANDROID_TTL_MILLISECONDS = 28 * 24 * 60 * 60 * 1000;
 const UNREGISTERED_TOKEN_ERROR_CODES = [
   'messaging/registration-token-not-registered',
   'messaging/invalid-registration-token',
