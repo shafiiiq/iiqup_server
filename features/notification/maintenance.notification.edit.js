@@ -2,12 +2,12 @@ const logger = require('#shared/logger/logger');
 const Notification = require('#features/notification/notification.model');
 const { broadcastNotificationActivity } = require('#features/notification/notification.activity.service');
 const { updateQueuedDeliveryBody } = require('#features/notification/notification.delivery.cancel.service');
-const { NOTIFICATION_SOURCE_KEY } = require('./maintenance.constant');
+const { NOTIFICATION_SOURCE_KEY } = require('../fleet/maintenance/maintenance.constant');
 const {
   buildMaintenanceNotificationTitle,
   buildMaintenanceNotificationBody,
   buildMaintenanceNotificationAttachments,
-} = require('./maintenance.notification.content');
+} = require('../fleet/maintenance/maintenance.notification.content');
 
 const syncMaintenanceNotificationAfterEdit = async ({ maintenance }) => {
   try {
