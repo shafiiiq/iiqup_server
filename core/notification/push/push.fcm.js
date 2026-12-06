@@ -6,6 +6,7 @@ const { buildSyncPayload } = require('../sync/sync.payload');
 const APNS_BUNDLE_ID = process.env.APNS_BUNDLE_ID || 'com.iiqup.ansarigroup';
 const APNS_EXPIRATION_SECONDS = 30 * 24 * 60 * 60;
 const APNS_COLLAPSE_ID_MAX_LENGTH = 64;
+const ANDROID_TTL_MILLISECONDS = APNS_EXPIRATION_SECONDS * 1000;
 const UNREGISTERED_TOKEN_ERROR_CODES = [
   'messaging/registration-token-not-registered',
   'messaging/invalid-registration-token',
@@ -83,6 +84,8 @@ const buildNotificationMessage = (payload, uniqueCode) => {
     actor,
     actorAvatarUrl,
     imageUrls,
+    categoryKey,
+    categoryLabel,
   } = payload;
   return {
     data: toStringMap({
@@ -100,6 +103,8 @@ const buildNotificationMessage = (payload, uniqueCode) => {
       actorName: actor?.name,
       actorUniqueCode: actor?.uniqueCode,
       actorAvatarUrl,
+      categoryKey,
+      categoryLabel,
       primaryAction: primaryAction ? JSON.stringify(primaryAction) : undefined,
     }),
     apns: {
@@ -123,7 +128,7 @@ const buildNotificationMessage = (payload, uniqueCode) => {
         ...(imageUrls?.length ? { imageUrls } : {}),
       },
     },
-    android: { priority: 'high' },
+    android: { priority: 'high', ttl: ANDROID_TTL_MILLISECONDS },
   };
 };
 
@@ -139,7 +144,7 @@ const buildTypingMessage = ({ title, description, notificationId }) => ({
 
 const buildDismissMessage = (notificationId) => ({
   data: toStringMap({ action: 'dismiss', notificationId }),
-  android: { priority: 'high' },
+  android: { priority: 'high', ttl: ANDROID_TTL_MILLISECONDS },
   apns: {
     headers: buildApnsHeaders(`dismiss_${notificationId}`, 'background'),
     payload: { aps: { 'content-available': 1 } },

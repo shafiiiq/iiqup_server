@@ -4,6 +4,7 @@ const { sendSuccess, sendError } = require('#shared/response/response.sender');
 const maintenanceService = require('./maintenance.service');
 const { maintenancePdf } = require('./maintenance.pdf.registration');
 const { announceMaintenanceCreated } = require('./maintenance.notification');
+const { syncMaintenanceNotificationAfterEdit } = require('./maintenance.notification.edit');
 const { markDocumentsViewedSafely } = require('#core/document/document.view.service');
 const { buildMaintenanceFileName } = require('./maintenance.pdf');
 const { parseFilterQuery } = require('./maintenance.helper');
@@ -29,7 +30,9 @@ const createMaintenance = handleRoute('createMaintenance', async (req) => {
   result.data.forEach((record) => {
     maintenancePdf.requestInBackground({ documentId: String(record._id), user: req.user });
   });
-  announceMaintenanceCreated({ records: result.data, actorUniqueCode: req.user.uniqueCode });
+  if (req.body.shouldPostToGroup !== false) {
+    announceMaintenanceCreated({ records: result.data, actorUniqueCode: req.user.uniqueCode });
+  }
   markDocumentsViewedSafely({
     uniqueCode: req.user.uniqueCode,
     sourceKey: 'maintenance',
@@ -47,6 +50,7 @@ const createMaintenance = handleRoute('createMaintenance', async (req) => {
 const updateMaintenance = handleRoute('updateMaintenance', async (req) => {
   const result = await maintenanceService.updateMaintenance({ id: req.params.id, body: req.body, uploadedBy: req.userId });
   maintenancePdf.requestInBackground({ documentId: req.params.id, user: req.user });
+  syncMaintenanceNotificationAfterEdit({ maintenance: result.data });
   appendFleetRecordActors({
     model: Maintenance,
     recordIds: [req.params.id],

@@ -10,6 +10,8 @@ const editNotification = handleNotificationRoute('editNotification', async (req)
     notificationId: req.params.notificationId,
     uniqueCode: req.user.uniqueCode,
     text: req.body.text,
+    mentions: req.body.mentions,
+    removedAttachmentPaths: req.body.removedAttachmentPaths,
   }),
 }));
 
@@ -38,6 +40,8 @@ const editReply = handleNotificationRoute('editReply', async (req) => ({
     replyId: req.params.replyId,
     uniqueCode: req.user.uniqueCode,
     text: req.body.text,
+    mentions: req.body.mentions,
+    removedAttachmentPaths: req.body.removedAttachmentPaths,
   }),
 }));
 

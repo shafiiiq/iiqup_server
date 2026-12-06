@@ -7,7 +7,6 @@ const { ensureCategory } = require('./notification.category.service');
 const { normalizeAttachmentInputs } = require('./notification.attachment.input');
 const { resolveFeatureLinks } = require('./notification.feature.service');
 const Notification = require('./notification.model');
-const { MAX_REPLY_TEXT_LENGTH } = require('./notification.constant');
 
 const DUPLICATE_KEY_ERROR_CODE = 11000;
 
@@ -43,7 +42,6 @@ const composeMessage = async ({
   if (!trimmedText && messageAttachments.length === 0 && links.length === 0) {
     throw new AppError('Message cannot be empty', HTTP.BAD_REQUEST);
   }
-  if (trimmedText.length > MAX_REPLY_TEXT_LENGTH) throw new AppError('Message is too long', HTTP.BAD_REQUEST);
 
   const author = await resolveActorByUniqueCode(uniqueCode);
   if (!author) throw new AppError('Author not found', HTTP.FORBIDDEN);

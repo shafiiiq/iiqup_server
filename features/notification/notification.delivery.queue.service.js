@@ -52,6 +52,8 @@ const enqueueDelivery = async ({ uniqueCode, payload }) => {
       : null,
     primaryAction: payload.primaryAction,
     imagePaths: payload.imagePaths || [],
+    categoryKey: payload.categoryKey || null,
+    categoryLabel: payload.categoryLabel || '',
     tapIntent: payload.tapIntent || null,
   });
   return delivery.toObject();

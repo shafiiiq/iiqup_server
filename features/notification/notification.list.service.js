@@ -8,6 +8,7 @@ const { countUnseenRepliesByNotification } = require('./notification.reply.stats
 const { countUnreadNotifications, countUnreadMentions, countUnreadByCategory } = require('./notification.count.service');
 const { resolveCategoryLabels, resolveCategoryAvatars } = require('./notification.category.service');
 const { buildNotificationReceiptSummaries } = require('./notification.receipt.service');
+const { buildMentionNameMap } = require('./notification.mention.names');
 const { NOTIFICATION_LIST_LIMIT, NOTIFICATION_TABS } = require('./notification.constant');
 
 const listNotifications = async ({ uniqueCode, tab, categoryKey, personCode, before, limit }) => {
@@ -19,7 +20,7 @@ const listNotifications = async ({ uniqueCode, tab, categoryKey, personCode, bef
     limit: clampLimit(limit, NOTIFICATION_LIST_LIMIT.DEFAULT, NOTIFICATION_LIST_LIMIT.MAX),
     sortField: 'lastActivityAt',
   });
-  const [receiptSummaries, attachmentsBySource, unseenReplyCounts, categoryLabels] = await Promise.all([
+  const [receiptSummaries, attachmentsBySource, unseenReplyCounts, categoryLabels, mentionNameByCode] = await Promise.all([
     buildNotificationReceiptSummaries(items),
     resolveSourceAttachments(items),
     countUnseenRepliesByNotification(
@@ -27,6 +28,7 @@ const listNotifications = async ({ uniqueCode, tab, categoryKey, personCode, bef
       uniqueCode
     ),
     resolveCategoryLabels([...new Set(items.map((notification) => notification.categoryKey).filter(Boolean))]),
+    buildMentionNameMap(items),
   ]);
 
   return {
@@ -37,7 +39,8 @@ const listNotifications = async ({ uniqueCode, tab, categoryKey, personCode, bef
         attachmentsBySource,
         unseenReplyCounts,
         categoryLabels,
-        receiptSummaries
+        receiptSummaries,
+        mentionNameByCode
       )
     ),
     pagination,

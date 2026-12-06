@@ -97,6 +97,30 @@ const fetchActivityCounts = async (filterQuery, searchTerm) => {
   };
 };
 
+const countUnreadTabRecords = async (tab, unseenReferencesBySource) => {
+  const sourceCounts = await Promise.all(
+    TAB_SOURCE_QUERIES[tab].map(({ source, query }) => {
+      const unseenReferences = unseenReferencesBySource[source] || [];
+      if (unseenReferences.length === 0) return 0;
+      return ACTIVITY_SOURCE_REGISTRY[source].model.countDocuments({
+        $and: [query, { _id: { $in: unseenReferences } }],
+      });
+    })
+  );
+  return sourceCounts.reduce((total, sourceCount) => total + sourceCount, 0);
+};
+
+const fetchActivityUnreadCounts = async (unseenReferencesBySource) => {
+  const tabs = Object.keys(TAB_SOURCE_QUERIES);
+  const tabTotals = await Promise.all(tabs.map((tab) => countUnreadTabRecords(tab, unseenReferencesBySource)));
+
+  return {
+    status: HTTP.OK,
+    ok: true,
+    data: Object.fromEntries(tabs.map((tab, tabIndex) => [tab, tabTotals[tabIndex]])),
+  };
+};
+
 const fetchActivityDetail = async (source, activityId) => {
   const sourceConfig = ACTIVITY_SOURCE_REGISTRY[source];
   if (!sourceConfig) {
@@ -123,4 +147,4 @@ const fetchActivityDetail = async (source, activityId) => {
   };
 };
 
-module.exports = { fetchActivityFeed, fetchActivityCounts, fetchActivityDetail };
+module.exports = { fetchActivityFeed, fetchActivityCounts, fetchActivityUnreadCounts, fetchActivityDetail };

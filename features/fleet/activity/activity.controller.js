@@ -7,6 +7,7 @@ const activityService = require('./activity.service');
 const { ACTIVITY_TABS, ACTIVITY_DEFAULT_LIMIT, ACTIVITY_MAX_LIMIT } = require('./activity.constant');
 const { validateActivityFeedQuery } = require('./activity.validation');
 const { buildActivityFilterQuery } = require('./activity.filter');
+const { readUnseenReferencesBySource } = require('./activity.unread');
 
 const resolveErrorStatus = (error) => error.statusCode || error.status || HTTP.INTERNAL_SERVER_ERROR;
 
@@ -52,6 +53,16 @@ const getActivityCounts = async (req, res) => {
   }
 };
 
+const getActivityUnreadCounts = async (req, res) => {
+  try {
+    const result = await activityService.fetchActivityUnreadCounts(readUnseenReferencesBySource(req.body));
+    respond(res, result);
+  } catch (error) {
+    logger.error('[ActivityController] getActivityUnreadCounts:', error);
+    respond(res, { status: resolveErrorStatus(error), ok: false, message: error.message });
+  }
+};
+
 const getActivityDetail = async (req, res) => {
   try {
     const result = await activityService.fetchActivityDetail(req.params.source, req.params.activityId);
@@ -62,4 +73,4 @@ const getActivityDetail = async (req, res) => {
   }
 };
 
-module.exports = { getActivityFeed, getActivityCounts, getActivityDetail };
+module.exports = { getActivityFeed, getActivityCounts, getActivityUnreadCounts, getActivityDetail };

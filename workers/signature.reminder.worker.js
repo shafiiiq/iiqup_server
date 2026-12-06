@@ -9,6 +9,7 @@ const runSignatureReminders = async () => {
   isSending = true;
   try {
     await sendSignatureReminders();
+    logger.info('[signature.reminder.worker] run completed');
   } catch (error) {
     logger.error(`[signature.reminder.worker] run failed: ${error.message}`);
   } finally {

@@ -20,11 +20,11 @@ const {
 } = require('#features/fleet/complaint/complaint.constant');
 const { withParentPreviews } = require('./notification.reply.preview');
 const { buildReplyReceiptSummaries } = require('./notification.receipt.service');
+const { buildMentionNameMap } = require('./notification.mention.names');
 const {
   REPLY_LIST_LIMIT,
   REPLIES_AFTER_MENTION,
   REPLY_WINDOW_LIMIT,
-  MAX_REPLY_TEXT_LENGTH,
   PUSH_BODY_PREVIEW_LENGTH,
 } = require('./notification.constant');
 
@@ -109,7 +109,6 @@ const createReply = async ({
   const trimmedText = cleanedText || (isRectifyRequested ? COMPLAINT_RECTIFY_DEFAULT_TEXT : '');
   const replyAttachments = normalizeAttachments(attachments);
   if (!trimmedText && replyAttachments.length === 0) throw new AppError('Reply cannot be empty', HTTP.BAD_REQUEST);
-  if (trimmedText.length > MAX_REPLY_TEXT_LENGTH) throw new AppError('Reply is too long', HTTP.BAD_REQUEST);
 
   const parent = await findVisibleNotification(notificationId, uniqueCode);
   const author = await resolveActorByUniqueCode(uniqueCode);
@@ -151,7 +150,8 @@ const createReply = async ({
   }
   await notifyReplyParticipants({ reply, author, parent, mentionCodes, parentReplyAuthorCode });
 
-  const serializedReply = serializeReply(reply, uniqueCode);
+  const mentionNameByCode = new Map(mentionedActors.map((actor) => [actor.uniqueCode, actor.name]));
+  const serializedReply = serializeReply(reply, uniqueCode, mentionNameByCode);
   const [withPreview] = await withParentPreviews([serializedReply]);
 
   return withPreview;
@@ -190,12 +190,17 @@ const listReplies = async ({ notificationId, uniqueCode, after, limit, aroundRep
     { notificationId, deletedAt: null },
     { cursor: after, direction: 'asc', limit: pageLimit }
   );
-  const [previewedItems, receiptSummaries] = await Promise.all([
+  const [previewedItems, receiptSummaries, mentionNameByCode] = await Promise.all([
     withParentPreviews(items),
     buildReplyReceiptSummaries({ replyIds: items.map((reply) => reply._id), audience: notification.audience || [] }),
+    buildMentionNameMap(items),
   ]);
   return {
-    items: previewedItems.map((reply) => ({ ...reply, receipts: receiptSummaries.get(String(reply._id)) || null })),
+    items: previewedItems.map((reply) => ({
+      ...reply,
+      mentionNames: (reply.mentions || []).map((code) => mentionNameByCode.get(code)).filter(Boolean),
+      receipts: receiptSummaries.get(String(reply._id)) || null,
+    })),
     pagination,
   };
 };

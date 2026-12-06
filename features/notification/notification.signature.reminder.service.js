@@ -23,6 +23,7 @@ const remindUser = async (uniqueCode) => {
     const pendingCount = await countPendingSignatures(uniqueCode);
     if (pendingCount === 0) return;
     await dispatchMessageToUser(uniqueCode, buildReminderMessage(uniqueCode, pendingCount));
+    logger.info(`[notification.signature.reminder] sent for ${uniqueCode} with ${pendingCount} pending signatures`);
   } catch (error) {
     logger.error(`[notification.signature.reminder] failed for ${uniqueCode}: ${error.message}`);
   }

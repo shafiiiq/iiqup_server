@@ -3,6 +3,7 @@ const { createNotification } = require('./notification.create.service');
 const { resolveActorAvatarUrl } = require('./notification.actor.avatar');
 const { resolveImageUrls } = require('./notification.image.urls');
 const { resolveActorByUniqueCode } = require('./notification.actor.resolver');
+const { resolveCategoryLabels } = require('./notification.category.service');
 const { getNotificationCounts } = require('./notification.count.service');
 const { enqueueDelivery, claimWakePush } = require('./notification.delivery.queue.service');
 const { dispatchNotificationToUser, dispatchUnreadCountToUser } = require('#core/notification/push/push.dispatcher');
@@ -19,6 +20,8 @@ const buildPushPayload = (notification, counts, overrides = {}) => {
     notificationId: String(notification._id),
     replyId: overrides.replyId ? String(overrides.replyId) : null,
     notificationKind: notification.kind,
+    categoryKey: notification.categoryKey || null,
+    categoryLabel: overrides.categoryLabel ?? '',
     title: overrides.title ?? notification.title,
     body: overrides.body ?? notification.body,
     tapIntent: overrides.tapIntent ?? null,
@@ -57,6 +60,10 @@ const logPushOutcome = (uniqueCode, result) => {
 const pushToUsers = async (notification, uniqueCodes, overrides, avatarActor = notification.actor) => {
   const actorAvatarUrl = await resolveActorAvatarUrl(avatarActor);
   const imageUrls = await resolveImageUrls(overrides?.imagePaths);
+  const categoryLabels = notification.categoryKey
+    ? await resolveCategoryLabels([notification.categoryKey])
+    : new Map();
+  const categoryLabel = categoryLabels.get(notification.categoryKey) || '';
   const results = await Promise.allSettled(
     uniqueCodes.map(async (uniqueCode) => {
       const counts = await getNotificationCounts(uniqueCode);
@@ -65,6 +72,7 @@ const pushToUsers = async (notification, uniqueCodes, overrides, avatarActor = n
         body: overrides?.pushBodyByUniqueCode?.[uniqueCode] ?? overrides?.body,
         tapIntent: overrides?.tapIntentByUniqueCode?.[uniqueCode] ?? null,
         actorAvatarUrl,
+        categoryLabel,
         actor: avatarActor,
       });
       const delivery = await enqueueDelivery({ uniqueCode, payload: queuedPayload });

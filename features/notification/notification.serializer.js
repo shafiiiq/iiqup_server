@@ -1,4 +1,5 @@
 const { buildSourceKey } = require('./notification.attachment.resolver');
+const { readMentionNames } = require('./notification.mention.names');
 
 const hasReadReceipt = (notification, uniqueCode) =>
   (notification.readBy || []).some((receipt) => receipt.uniqueCode === uniqueCode);
@@ -9,7 +10,8 @@ const serializeNotification = (
   attachmentsBySource = new Map(),
   unseenReplyCounts = new Map(),
   categoryLabels = new Map(),
-  receiptSummaries = new Map()
+  receiptSummaries = new Map(),
+  mentionNameByCode = new Map()
 ) => {
   const isRecipient = (notification.recipients || []).includes(uniqueCode);
 
@@ -24,6 +26,7 @@ const serializeNotification = (
     actions: notification.actions || [],
     mentions: notification.mentions || [],
     mentionsMe: (notification.mentions || []).includes(uniqueCode),
+    mentionNames: readMentionNames(notification.mentions, mentionNameByCode),
     likeCount: (notification.likes || []).length,
     likedByMe: (notification.likes || []).some((like) => like.uniqueCode === uniqueCode),
     replyCount: notification.replyCount || 0,
@@ -43,13 +46,14 @@ const serializeNotification = (
   };
 };
 
-const serializeReply = (reply, uniqueCode) => ({
+const serializeReply = (reply, uniqueCode, mentionNameByCode = new Map()) => ({
   _id: String(reply._id),
   notificationId: String(reply.notificationId),
   author: reply.author,
   text: reply.text,
   mentions: reply.mentions || [],
   mentionsMe: (reply.mentions || []).includes(uniqueCode),
+  mentionNames: readMentionNames(reply.mentions, mentionNameByCode),
   isViewedByMe: (reply.viewedBy || []).some((receipt) => receipt.uniqueCode === uniqueCode),
   attachments: reply.attachments || [],
   featureLinks: reply.featureLinks || [],
@@ -69,6 +73,8 @@ const serializeQueuedDelivery = (delivery, actorAvatarUrl, imageUrls = []) => ({
   title: delivery.title,
   body: delivery.body || '',
   tapIntent: delivery.tapIntent || null,
+  categoryKey: delivery.categoryKey || null,
+  categoryLabel: delivery.categoryLabel || '',
   priority: delivery.priority,
   actorName: delivery.actor?.name || '',
   actorUniqueCode: delivery.actor?.uniqueCode || '',

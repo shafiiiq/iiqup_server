@@ -13,6 +13,8 @@ const buildWakePayload = (delivery, counts) => ({
   body: delivery.body,
   tapIntent: delivery.tapIntent || null,
   priority: delivery.priority,
+  categoryKey: delivery.categoryKey || null,
+  categoryLabel: delivery.categoryLabel || '',
   unreadCount: counts.unread,
   totalUnread: counts.total,
   mentionsUnread: counts.mentionsUnread,

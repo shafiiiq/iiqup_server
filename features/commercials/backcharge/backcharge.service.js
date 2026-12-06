@@ -371,7 +371,10 @@ const getPendingSignatures = async (uniqueCode) => {
     const matched = roleMap.find((r) => r.envKey === uniqueCode)
     if (!matched) return []
 
-    const query = { [`signatures.${matched.field}.signed`]: { $ne: true } }
+    const query = {
+      status: { $ne: 'draft' },
+      [`signatures.${matched.field}.signed`]: { $ne: true },
+    }
     if (matched.prevField) query[`signatures.${matched.prevField}.signed`] = true
 
     if (matched.envKey === process.env.CEO) {

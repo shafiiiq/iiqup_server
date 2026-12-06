@@ -37,6 +37,8 @@ const notificationDeliverySchema = new mongoose.Schema(
     actor: { type: deliveryActorSchema, default: null },
     primaryAction: { type: deliveryPrimaryActionSchema, default: null },
     imagePaths: { type: [String], default: [] },
+    categoryKey: { type: String, default: null },
+    categoryLabel: { type: String, default: '' },
     tapIntent: { type: String, default: null },
     status: {
       type: String,
