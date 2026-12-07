@@ -64,7 +64,7 @@ const submitMaintenanceDistribution = async ({ payload, notificationId, user, us
     maintenancePdf.requestInBackground({ documentId: String(record._id), user });
   });
 
-  announceMaintenanceCreated({
+  await announceMaintenanceCreated({
     records: result.data,
     actorUniqueCode: user.uniqueCode,
     parentNotificationId: notificationId,

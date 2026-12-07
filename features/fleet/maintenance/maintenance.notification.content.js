@@ -1,3 +1,5 @@
+const { formatMaintenanceDateForDisplay } = require('./maintenance.date.format');
+
 const DETAIL_FIELDS = [
   { key: 'serviceType', label: 'Service Type' },
   { key: 'date', label: 'Date' },
@@ -20,13 +22,16 @@ const buildEquipmentLine = (maintenance) =>
 
 const buildMaintenanceNotificationTitle = (maintenance) => `New ${maintenance.serviceType} maintenance record`;
 
+const readDetailValue = (maintenance, key) =>
+  key === 'date' ? formatMaintenanceDateForDisplay(maintenance.date) : maintenance[key];
+
 const buildMaintenanceNotificationBody = (maintenance) => {
   const headerLines = [];
   if (hasValue(maintenance.location)) headerLines.push(`At ${String(maintenance.location).trim()}`);
   headerLines.push(buildEquipmentLine(maintenance));
 
   const detailLines = DETAIL_FIELDS.filter(({ key }) => hasValue(maintenance[key])).map(
-    ({ key, label }) => `${label}: ${String(maintenance[key]).trim()}`
+    ({ key, label }) => `${label}: ${String(readDetailValue(maintenance, key)).trim()}`
   );
 
   return [...headerLines, ...detailLines].join('\n');

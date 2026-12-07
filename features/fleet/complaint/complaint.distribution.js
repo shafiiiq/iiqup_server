@@ -32,7 +32,7 @@ const submitComplaintDistribution = async ({ payload, notificationId, user }) =>
     sourceKey: COMPLAINT_ACTIVITY_SOURCE_KEY,
     documentIds: [String(complaint._id)],
   });
-  announceComplaintRegistered({
+  await announceComplaintRegistered({
     complaint: complaint.toObject(),
     actorUniqueCode: user.uniqueCode,
     parentNotificationId: notificationId,
