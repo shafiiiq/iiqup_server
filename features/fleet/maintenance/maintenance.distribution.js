@@ -8,8 +8,8 @@ const { rectifyComplaintFromMaintenance } = require('#features/fleet/complaint/c
 const Maintenance = require('./maintenance.model');
 const { appendFleetRecordActors } = require('../shared/fleet.record.actor.service');
 const { FLEET_RECORD_ACTIVITY_TYPE } = require('../shared/fleet.record.actor.constant');
+const { normalizeMaintenanceDate } = require('./maintenance.date');
 
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const DEFAULT_MIME_TYPE = 'application/octet-stream';
 
 const readText = (value) => {
@@ -51,8 +51,8 @@ const buildMaintenanceBody = (payload, date) => ({
 });
 
 const submitMaintenanceDistribution = async ({ payload, notificationId, user, userId }) => {
-  const date = readText(payload.date);
-  if (!date || !DATE_PATTERN.test(date)) throw new AppError('Date must be in YYYY-MM-DD format', HTTP.BAD_REQUEST);
+  const date = normalizeMaintenanceDate(payload.date);
+  if (!date) throw new AppError('Date must be in DD-MM-YYYY format', HTTP.BAD_REQUEST);
 
   const result = await maintenanceService.createMaintenance({
     body: buildMaintenanceBody(payload, date),
