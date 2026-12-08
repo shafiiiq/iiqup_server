@@ -93,7 +93,14 @@ const roleSignConfig = () => ({
   },
 })
 
+const HIRE_ITEM_SUGGESTION_COLUMNS = ['description', 'operator', 'location']
+const HIRE_ITEM_SUGGESTION_PAGE_SIZE = 6
+const HIRE_ITEM_SUGGESTION_MAX_PAGE_SIZE = 50
+
 module.exports = {
+  HIRE_ITEM_SUGGESTION_COLUMNS,
+  HIRE_ITEM_SUGGESTION_PAGE_SIZE,
+  HIRE_ITEM_SUGGESTION_MAX_PAGE_SIZE,
   PREPARED_BY_OPTIONS,
   PREPARED_BY_NAMES,
   resolvePreparedByUniqueCode,

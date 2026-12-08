@@ -18,6 +18,8 @@ const { markDocumentEmailedToSupplier } = require('#core/document/document.suppl
 const { badRequest, notFoundOrServerError, genericError } = require('./hire.helper')
 const { releaseDraftSafely } = require('#core/document/document.draft.service')
 const { HIRE_ORDER_DRAFT_SOURCE_KEY } = require('./hire.draft.registration')
+const { HIRE_ITEM_SUGGESTION_COLUMNS } = require('./hire.constant')
+const { searchItemSuggestions, invalidateItemSuggestionCache } = require('./hire.item.suggestion.cache')
 
 const addHireOrder = async (req, res) => {
   try {
@@ -47,6 +49,7 @@ const addHireOrder = async (req, res) => {
 
     const hireOrder = await hireOrderService.createHireOrder(hireOrderData)
     await releaseDraftSafely({ sourceKey: HIRE_ORDER_DRAFT_SOURCE_KEY, reference: hireOrder.hireOrderRef })
+    invalidateItemSuggestionCache()
     hireOrderPdf.requestInBackground({ documentId: hireOrder.hireOrderRef, user: req.user })
     hireOrderActivity.recordCreated({ document: hireOrder, actorUniqueCode: req.user?.uniqueCode })
 
@@ -119,6 +122,7 @@ const updateHireOrder = async (req, res) => {
 
     const decodedRefNo = decodeURIComponent(refNo)
     const hireOrder = await hireOrderService.updateHireOrder(decodedRefNo, updateData)
+    invalidateItemSuggestionCache()
     hireOrderPdf.requestInBackground({ documentId: decodedRefNo, user: req.user })
     notifyDocumentTasksChanged({ sourceKey: HIRE_ORDER_ACTIVITY_SOURCE_KEY, documentId: decodedRefNo })
     hireOrderActivity.announceActivity({
@@ -142,6 +146,7 @@ const deleteHireOrder = async (req, res) => {
     if (!refNo) return badRequest(res, 'Reference number is required')
 
     const hireOrder = await hireOrderService.deleteHireOrder(decodeURIComponent(refNo))
+    invalidateItemSuggestionCache()
     sendSuccess(res, { success: true, message: 'Hire order deleted successfully', data: hireOrder })
   } catch (error) {
     notFoundOrServerError(res, 'deleteHireOrder', error)
@@ -266,7 +271,26 @@ const downloadHireOrder = async (req, res) => {
   }
 }
 
+const getItemSuggestions = async (req, res) => {
+  try {
+    const { column, search, offset, limit } = req.query
+    if (!HIRE_ITEM_SUGGESTION_COLUMNS.includes(column)) return badRequest(res, 'Unsupported suggestion column')
+
+    const { items, hasMore } = await searchItemSuggestions(column, search || '', offset, limit)
+    sendSuccess(res, {
+      success: true,
+      message: 'Item suggestions retrieved successfully',
+      data: items,
+      hasMore,
+      count: items.length,
+    })
+  } catch (error) {
+    genericError(res, 'getItemSuggestions', error)
+  }
+}
+
 module.exports = {
+  getItemSuggestions,
   downloadHireOrder,
   addHireOrder,
   getAllHireOrders,

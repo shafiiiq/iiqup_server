@@ -9,6 +9,9 @@ const { createTaskHandler } = require('#shared/tasks/task.handler')
 const { paginationMiddleware } = require('#middlewares/pagination.middleware')
 const { createDocumentDraftRouter } = require('#core/document/document.draft.router')
 const { HIRE_ORDER_DRAFT_SOURCE_KEY } = require('./hire.draft.registration')
+const { warmItemSuggestionCache } = require('./hire.item.suggestion.cache')
+
+warmItemSuggestionCache().catch(() => undefined)
 
 const upload = multer({ storage: multer.memoryStorage() })
 
@@ -16,6 +19,7 @@ router.use('/draft', createDocumentDraftRouter(HIRE_ORDER_DRAFT_SOURCE_KEY))
 router.get('/get-all-hire-orders', paginationMiddleware, controller.getAllHireOrders)
 router.get('/company-details', controller.getCompanyDetails)
 router.get('/check-latest-hire-order-ref', controller.getLatestHireOrderRef)
+router.get('/item-suggestions', controller.getItemSuggestions)
 router.get('/tasks', createTaskHandler('hire.tasks', hireTasks.getTaskEntries))
 router.get('/get-hire-order-by-ref/:refNo(*)', controller.getHireOrderByRef)
 router.get('/pdf/download/:refNo(*)', controller.downloadHireOrder)
