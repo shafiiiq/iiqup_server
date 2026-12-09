@@ -11,7 +11,7 @@ module.exports = mongoose
     return result;
   })
   .catch((err) => {
-    logger.error('[ansarigroup.db] connection failed:', err);
+    logger.error('[ansarigroup.db] connection failed:', err );
     throw err;
   });
   

@@ -32,6 +32,7 @@ const uploadRouter = require('#core/upload/upload.router');
 const s3Router = require('#core/s3/s3.router');
 const searchRouter = require('#core/search/search.router');
 const pdfRouter = require('#core/pdf/pdf.router');
+const mailboxRouter = require('#core/mailbox/mailbox.router');
 const signatureRouter = require('#core/signature/signature.router');
 const signupRouter = require('#core/signup/signup.router');
 const adminUserRouter = require('#features/user/admin/admin.user.router');
@@ -56,7 +57,7 @@ const publicRoutes = [
 ];
 
 const privateRoutes = [
-  { path: '/api/v1/maintenance', router: maintenanceRouter },
+  { path: '/api/v1/maintenance', router: maintenanceRouter }, 
   { path: '/api/v1/dashboard', router: dashboardRouter },
   { path: '/api/v1/complaints', router: complaintRouter },
   { path: '/api/v1/toolkits', router: toolkitRouter },
@@ -72,6 +73,7 @@ const privateRoutes = [
   { path: '/api/v1/s3', router: s3Router },
   { path: '/api/v1/search', router: searchRouter },
   { path: '/api/v1/pdf', router: pdfRouter },
+  { path: '/api/v1/mailbox', router: mailboxRouter },
   { path: '/api/v1/signature', router: signatureRouter },
   { path: '/api/v1/admin/users', router: adminUserRouter },
 ];
