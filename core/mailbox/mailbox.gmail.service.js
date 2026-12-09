@@ -5,7 +5,7 @@ const { readHeader } = require('./mailbox.header.helper')
 const { REPLY_CANDIDATE_LIMIT, GMAIL_BASE_URL } = require('./mailbox.constant')
 
 const buildDraftUrl = ({ gmailAddress, messageId }) =>
-  `${GMAIL_BASE_URL}/${encodeURIComponent(gmailAddress)}/#drafts?compose=${messageId}`
+  `https://mail.google.com/mail/?authuser=${encodeURIComponent(gmailAddress)}#drafts?compose=${messageId}`
 
 const toReplyCandidate = (message) => {
   const headers = message.payload.headers
