@@ -5,6 +5,7 @@ const { USER_ROLES } = require('#features/user/staff/staff.constant')
 const { SIGNATURE_ERROR_CODE } = require('#core/signature/signature.constant')
 const PurchaseOrder = require('./purchase.model')
 const { WORKFLOW_STATUS } = require('./purchase.constant')
+const { isPreparedBySigned } = require('./purchase.prepared.by')
 const { resolveEffectiveContent } = require('./purchase.content')
 const { purchaseOrderPdf } = require('./purchase.pdf.registration')
 const { purchaseOrderActivity } = require('./purchase.activity')
@@ -16,6 +17,7 @@ const PURCHASE_ORDER_SOURCE_KEY = 'purchase_order'
 const MANAGING_DIRECTOR_TITLE = 'MANAGING DIRECTOR'
 
 const SLOT_ID = {
+  PREPARED_BY: 'prepared_by',
   OPERATIONS_MANAGER: 'operations_manager',
   PURCHASE_MANAGER: 'purchase_manager',
   ACCOUNTS: 'accounts',
@@ -28,13 +30,14 @@ const isManagingDirectorDocument = (purchaseorder) =>
 const buildSlots = (purchaseorder) => {
   const isManagingDirector = isManagingDirectorDocument(purchaseorder)
   return [
-    { slotId: SLOT_ID.OPERATIONS_MANAGER, label: 'Operations Manager', order: 1, allowedRoles: [USER_ROLES.MANAGER] },
-    { slotId: SLOT_ID.PURCHASE_MANAGER, label: 'Purchase Manager', order: 2, allowedRoles: [USER_ROLES.PURCHASE_MANAGER] },
-    { slotId: SLOT_ID.ACCOUNTS, label: 'Accounts Dept', order: 3, allowedRoles: [USER_ROLES.ACCOUNTANT] },
+    { slotId: SLOT_ID.PREPARED_BY, label: 'Prepared By', order: 1, allowedRoles: [USER_ROLES.WORKSHOP_MANAGER] },
+    { slotId: SLOT_ID.OPERATIONS_MANAGER, label: 'Operations Manager', order: 2, allowedRoles: [USER_ROLES.MANAGER] },
+    { slotId: SLOT_ID.PURCHASE_MANAGER, label: 'Purchase Manager', order: 3, allowedRoles: [USER_ROLES.PURCHASE_MANAGER] },
+    { slotId: SLOT_ID.ACCOUNTS, label: 'Accounts Dept', order: 4, allowedRoles: [USER_ROLES.ACCOUNTANT] },
     {
       slotId: SLOT_ID.AUTHORIZED_SIGNATORY,
       label: isManagingDirector ? 'Managing Director' : 'CEO',
-      order: 4,
+      order: 5,
       allowedRoles: [isManagingDirector ? USER_ROLES.MD : USER_ROLES.CEO],
     },
   ]
@@ -43,6 +46,11 @@ const buildSlots = (purchaseorder) => {
 const resolveSlotEffect = (slotId, purchaseorder) => {
   const isManagingDirector = isManagingDirectorDocument(purchaseorder)
   const effects = {
+    [SLOT_ID.PREPARED_BY]: {
+      flagField: 'preparedBySigned',
+      detailsKey: 'PREPARED_BY',
+      workflowStatus: WORKFLOW_STATUS.PREPARED_BY_APPROVED,
+    },
     [SLOT_ID.OPERATIONS_MANAGER]: {
       flagField: 'managerSigned',
       detailsKey: 'MANAGER',
@@ -66,6 +74,11 @@ const resolveSlotEffect = (slotId, purchaseorder) => {
   }
   return effects[slotId]
 }
+
+const isPurchaseOrderSlotSigned = (purchaseorder, slotId) =>
+  slotId === SLOT_ID.PREPARED_BY
+    ? isPreparedBySigned(purchaseorder)
+    : purchaseorder[resolveSlotEffect(slotId, purchaseorder).flagField] === true
 
 const loadPurchaseOrder = async (documentId) => {
   const purchaseorder = await PurchaseOrder.findOne({ purchaseorderRef: documentId })
@@ -121,7 +134,7 @@ const applyPurchaseOrderSignature = async ({ document, slot, signer, event, wasO
         document,
         slots: buildSlots(document),
         signedSlotId: slot.slotId,
-        isSlotSigned: (purchaseorder, slotId) => purchaseorder[resolveSlotEffect(slotId, purchaseorder).flagField] === true,
+        isSlotSigned: isPurchaseOrderSlotSigned,
       }),
     },
   })
@@ -135,7 +148,7 @@ registerSignatureSource(PURCHASE_ORDER_SOURCE_KEY, {
   buildCanonicalContent: resolveEffectiveContent,
   assertSignable: assertPurchaseOrderSignable,
   canViewDocument: (requester) => Boolean(requester?.id),
-  isLegacySigned: (purchaseorder, slotId) => purchaseorder[resolveSlotEffect(slotId, purchaseorder).flagField] === true,
+  isLegacySigned: isPurchaseOrderSlotSigned,
   onSigned: applyPurchaseOrderSignature,
 })
 

@@ -17,6 +17,7 @@ const genericError = (res, logTag, error) => {
 }
 
 const buildSignatures = (signatures) => ({
+  preparedBy: signatures?.preparedBy || 'FIROZ KHAN',
   accountsDept: signatures?.accountsDept || 'ROSHAN SHA',
   purchasingManager: signatures?.purchasingManager || 'ABDUL MALIK',
   operationsManager: signatures?.operationsManager || 'SURESHKANTH',

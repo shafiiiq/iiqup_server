@@ -1,4 +1,5 @@
 const DEFAULT_SIGNATURES = {
+  preparedBy: 'FIROZ KHAN',
   accountsDept: 'ROSHAN SHA',
   purchasingManager: 'ABDUL MALIK',
   operationsManager: 'SURESHKANTH',
@@ -15,6 +16,7 @@ const WORKFLOW_STATUS = {
   PurchaseOrder_CREATED: 'purchaseorder_created',
   PurchaseOrder_UPLOADED: 'purchaseorder_uploaded',
   PurchaseOrder_AMENDED: 'purchaseorder_amended',
+  PREPARED_BY_APPROVED: 'prepared_by_approved',
   PURCHASE_APPROVED: 'purchase_manager_approved',
   MANAGER_APPROVED: 'operation_manager_approved',
   ACCOUNTS_APPROVED: 'accounts_approved',

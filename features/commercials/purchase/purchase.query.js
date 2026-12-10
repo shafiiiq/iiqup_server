@@ -4,7 +4,7 @@ const { paginate } = require('#shared/pagination/pagination')
 const { wrapServiceError } = require('./purchase.helper')
 
 const PurchaseOrder_LIST_FIELDS =
-  'purchaseorderRef date company equipments totalAmount totalDiscountAmount workflowStatus pmSigned managerSigned ceoSigned accountsSigned signatures items quotation quoteNo workingHrs runningKm isAmendmented purchaseorderCounter purchaseorderDetails.purchaseorderFile'
+  'purchaseorderRef date company equipments totalAmount totalDiscountAmount workflowStatus preparedBySigned pmSigned managerSigned ceoSigned accountsSigned signatures items quotation quoteNo workingHrs runningKm isAmendmented purchaseorderCounter purchaseorderDetails.purchaseorderFile'
 
 const getPurchaseOrders = async (pagination) => {
   try {
@@ -26,15 +26,19 @@ const getPurchaseOrderByRef = async (refNo) => {
 
 const PENDING_SIGNATURE_RULES = () => [
   {
+    envKey: process.env.WORKSHOP_MANAGER,
+    query: { preparedBySigned: false, workflowStatus: { $in: ['purchaseorder_uploaded', 'purchaseorder_amended'] } },
+  },
+  {
     envKey: process.env.MANAGER,
-    query: { managerSigned: { $ne: true }, workflowStatus: { $in: ['purchaseorder_uploaded', 'purchaseorder_amended'] } },
+    query: {
+      preparedBySigned: { $ne: false },
+      managerSigned: { $ne: true },
+      workflowStatus: { $in: ['purchaseorder_uploaded', 'purchaseorder_amended', 'prepared_by_approved'] },
+    },
   },
   {
     envKey: process.env.PURCHASE_MANAGER,
-    query: { managerSigned: true, pmSigned: { $ne: true }, workflowStatus: { $in: ['operation_manager_approved'] } },
-  },
-  {
-    envKey: process.env.WORKSHOP_MANAGER,
     query: { managerSigned: true, pmSigned: { $ne: true }, workflowStatus: { $in: ['operation_manager_approved'] } },
   },
   {
@@ -83,7 +87,7 @@ const getPendingSignatures = async (uniqueCode) => {
 
 const SIGNED_BY_USER_RULES = () => [
   { envKey: process.env.PURCHASE_MANAGER, query: { pmSigned: true } },
-  { envKey: process.env.WORKSHOP_MANAGER, query: { pmSigned: true } },
+  { envKey: process.env.WORKSHOP_MANAGER, query: { preparedBySigned: true } },
   { envKey: process.env.MANAGER, query: { managerSigned: true } },
   {
     envKey: process.env.CEO,

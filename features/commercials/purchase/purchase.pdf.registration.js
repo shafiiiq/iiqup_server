@@ -16,6 +16,7 @@ const buildPurchaseOrderPdfVersion = (purchaseorder) =>
     signatures: purchaseorder.signatures,
     quotationPath: purchaseorder.quotation?.filePath,
     signedState: {
+      preparedBy: purchaseorder.preparedBySigned,
       manager: purchaseorder.managerSigned,
       purchaseManager: purchaseorder.pmSigned,
       accounts: purchaseorder.accountsSigned,

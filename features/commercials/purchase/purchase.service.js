@@ -8,6 +8,7 @@ const { buildAmendmentFields } = require('./purchase.amendment')
 
 const UPLOAD_ALLOWED_STATUSES = [
   'purchaseorder_uploaded',
+  'prepared_by_approved',
   'purchase_manager_approved',
   'accounts_approved',
   'operation_manager_approved',
@@ -28,6 +29,7 @@ const createPurchaseOrder = async (purchaseorderData) => {
       signatures,
       vendorCode,
       vendorMail,
+      preparedBySigned: false,
       isAmendmented: false,
       amendments: [],
     })
@@ -132,6 +134,7 @@ const updatePurchaseOrder = async (refNo, updateData) => {
         {
           $set: {
             isAmendmented: true,
+            preparedBySigned: false,
             pmSigned: false,
             accountsSigned: false,
             managerSigned: false,
@@ -144,6 +147,7 @@ const updatePurchaseOrder = async (refNo, updateData) => {
     }
 
     const hasAnySignature =
+      existingPurchaseOrder.preparedBySigned === true ||
       existingPurchaseOrder.pmSigned ||
       existingPurchaseOrder.accountsSigned ||
       existingPurchaseOrder.managerSigned ||

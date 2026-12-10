@@ -5,6 +5,7 @@ const PurchaseOrder = require('./purchase.model')
 const PURCHASE_ORDER_ACTIVITY_SOURCE_KEY = 'purchase_order'
 
 const buildPurchaseOrderParticipantCodes = (purchaseorder) => [
+  process.env.WORKSHOP_MANAGER,
   process.env.MANAGER,
   process.env.PURCHASE_MANAGER,
   process.env.ACCOUNTS,

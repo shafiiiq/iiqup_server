@@ -1,4 +1,5 @@
 const PurchaseOrder = require('./purchase.model')
+const { isPreparedBySigned } = require('./purchase.prepared.by')
 const { TASK_KIND, TASK_LIST_LIMIT } = require('#shared/tasks/task.constant')
 const { buildTaskFilter } = require('#shared/tasks/task.window')
 const { buildSignerSlot, resolveAuthorizedSignatory } = require('#shared/tasks/task.signer')
@@ -6,6 +7,7 @@ const { buildTaskEntry } = require('#shared/tasks/task.entry')
 
 const INCOMPLETE_FILTER = {
   $or: [
+    { preparedBySigned: false },
     { managerSigned: { $ne: true } },
     { pmSigned: { $ne: true } },
     { accountsSigned: { $ne: true } },
@@ -16,13 +18,19 @@ const INCOMPLETE_FILTER = {
 const SENT_FOR_APPROVAL_FILTER = { workflowStatus: { $ne: 'purchaseorder_created' } }
 
 const TASK_FIELDS =
-  'purchaseorderRef company.vendor totalAmount totalDiscountAmount managerSigned pmSigned accountsSigned ceoSigned signatures.authorizedSignatoryTitle purchaseorderDetails amendments.amendmentDate createdAt updatedAt'
+  'purchaseorderRef company.vendor totalAmount totalDiscountAmount preparedBySigned managerSigned pmSigned accountsSigned ceoSigned signatures.authorizedSignatoryTitle purchaseorderDetails amendments.amendmentDate createdAt updatedAt'
 
 const buildSigners = (purchaseorder) => {
   const details = purchaseorder.purchaseorderDetails || {}
   const authorized = resolveAuthorizedSignatory(purchaseorder.signatures?.authorizedSignatoryTitle)
 
   return [
+    buildSignerSlot({
+      label: 'Prepared By',
+      signed: isPreparedBySigned(purchaseorder),
+      signedBy: details.PREPARED_BY?.approvedBy,
+      fallbackCode: process.env.WORKSHOP_MANAGER,
+    }),
     buildSignerSlot({
       label: 'Operations Manager',
       signed: purchaseorder.managerSigned,
