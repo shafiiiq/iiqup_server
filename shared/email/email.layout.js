@@ -1,9 +1,4 @@
-// shared/templates/email.layout.js
 const { loadImageAsBase64 } = require('#shared/email/email.helper');
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Constants
-// ─────────────────────────────────────────────────────────────────────────────
 
 const SOCIAL_LINKS = {
   facebook: 'https://www.facebook.com/profile.php?id=100095544335543',
@@ -11,10 +6,6 @@ const SOCIAL_LINKS = {
   linkedin:
     'https://www.linkedin.com/in/al-ansari-transport-and-enterprises-455b53253/',
 };
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Logo + Social Icons Block (identical across all templates)
-// ─────────────────────────────────────────────────────────────────────────────
 
 const buildSignatureBlock = () => {
   const signatureLogo = loadImageAsBase64('signature-logo.png');
@@ -37,10 +28,6 @@ const buildSignatureBlock = () => {
   `;
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Sign-off Block (name/title/mobile differ per sender)
-// ─────────────────────────────────────────────────────────────────────────────
-
 /**
  * @param {{name:string, title:string, mobile:string, fontColor?:string, companyColor?:string}} opts
  */
@@ -55,16 +42,12 @@ const buildSignOff = ({
     Thanks &amp; Regards,<br/><br/>
     <strong style="font-family:tahoma,sans-serif;color:${fontColor};">${name}</strong><br/>
     <span style="font-family:tahoma,sans-serif;color:${fontColor};">${title}</span><br/>
-    <span style="font-family:tahoma,sans-serif;color:${fontColor};">Mob: ${mobile}</span><br/><br/>
+    ${mobile ? `<span style="font-family:tahoma,sans-serif;color:${fontColor};">Mob: ${mobile}</span><br/>` : ''}<br/>
     <strong style="font-family:tahoma,sans-serif;color:${companyColor};font-size:18px;">AL ANSARI TRANSPORT &amp; ENTERPRISES W.L.L</strong><br/>
     <span style="font-family:tahoma,sans-serif;color:#444;">T +974 44505 700/800 | F +974 44505 900 | P.O BOX: 1265 | Doha, Qatar</span><br/>
     <a href="http://www.ansarigroup.co">www.ansarigroup.co</a>
   </p>
 `;
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Full Footer = Sign-off + Signature Block
-// ─────────────────────────────────────────────────────────────────────────────
 
 const buildEmailFooter = (signOffOptions) => `
   <br/>

@@ -11,7 +11,7 @@ const { hireOrderPdf } = require('./hire.pdf.registration')
 const { readRequestedPdfVersion } = require('#core/pdf/document.pdf.version')
 const { hireOrderActivity } = require('./hire.activity')
 const { DOCUMENT_ACTIVITY_TYPE } = require('#core/document/document.activity.constant')
-const { dispatchPurchaseOrderViaEmail } = require('../purchase/purchase.email')
+const { dispatchHireOrderViaEmail, buildHireOrderItemsTableHtml } = require('./hire.email')
 const { HIRE_ORDER_ACTIVITY_SOURCE_KEY } = require('./hire.activity.registration')
 const { notifyDocumentTasksChanged } = require('#core/document/document.task.notification')
 const { markDocumentEmailedToSupplier } = require('#core/document/document.supplier.email.service')
@@ -217,15 +217,12 @@ const sendHireOrderViaEmail = async (req, res) => {
     const emails = JSON.parse(req.body.emails || '[]')
     const recipientName = req.body.recipientName || ''
     const vendorName = req.body.vendorName || ''
-    const equipment = req.body.equipment || 'Hire Order'
     const hireOrderRef = req.body.hireOrderRef || ''
 
     if (!emails.length || !pdfFile) return badRequest(res, 'At least one email and PDF are required')
 
-    if (hireOrderRef) {
-      const doc = await hireOrderQuery.getHireOrderByRef(hireOrderRef)
-      if (doc?.vendorCode) await hireOrderService.saveVendorEmail(doc.vendorCode, emails)
-    }
+    const hireOrder = hireOrderRef ? await hireOrderQuery.getHireOrderByRef(hireOrderRef) : null
+    if (hireOrder?.vendorCode) await hireOrderService.saveVendorEmail(hireOrder.vendorCode, emails)
 
     const attachmentsList = [pdfFile, ...attachments].map((file) => ({
       content: file.buffer,
@@ -233,7 +230,14 @@ const sendHireOrderViaEmail = async (req, res) => {
       mimeType: file.mimetype || 'application/octet-stream',
     }))
 
-    await dispatchPurchaseOrderViaEmail(emails, vendorName, recipientName, attachmentsList, equipment)
+    await dispatchHireOrderViaEmail({
+      toList: emails,
+      vendorName,
+      recipientName,
+      attachments: attachmentsList,
+      itemsTableHtml: buildHireOrderItemsTableHtml(hireOrder),
+      user: req.user,
+    })
     if (hireOrderRef) await markDocumentEmailedToSupplier({ sourceKey: HIRE_ORDER_ACTIVITY_SOURCE_KEY, documentId: hireOrderRef })
 
     sendSuccess(res, { success: true, message: 'Hire order sent successfully', data: { hireOrderRef } })

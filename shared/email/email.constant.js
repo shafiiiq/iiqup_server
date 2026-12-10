@@ -1,15 +1,7 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// Email Constants
-// ─────────────────────────────────────────────────────────────────────────────
-
 const GMAIL_SCOPES = [
   'https://www.googleapis.com/auth/gmail.send',
   'https://www.googleapis.com/auth/gmail.settings.basic',
 ];
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Gmail Account Configs (used by shared/gmail/gmail.client.js)
-// ─────────────────────────────────────────────────────────────────────────────
 
 const GMAIL_ACCOUNTS = {
   SERVICE: {
@@ -30,4 +22,8 @@ const GMAIL_ACCOUNTS = {
   },
 };
 
-module.exports = { GMAIL_SCOPES, GMAIL_ACCOUNTS };
+const PRICE_COLUMN_PATTERN = /price|amount|\bqr\b|charge|\brate\b|\bcost\b|total/i;
+
+const DOCUMENT_EMAIL_INTRO_TEXT = 'Please find the attached documents for the following.';
+
+module.exports = { GMAIL_SCOPES, GMAIL_ACCOUNTS, PRICE_COLUMN_PATTERN, DOCUMENT_EMAIL_INTRO_TEXT };

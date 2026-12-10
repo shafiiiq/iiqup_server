@@ -9,18 +9,6 @@ const logger = require('#shared/logger/logger');
 const { GMAIL_SCOPES } = require('./email.constant');
 const { getMimeType } = require('#shared/email/email.helper');
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Generic OAuth2 Gmail Client
-// ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * Lifetime OAuth2 Gmail client — authenticates via a stored refresh token,
- * so no service-account key files are required.
- *
- * Configurable per account via `config`:
- *   refreshTokenEnv, clientIdEnv, clientSecretEnv, mailerEnv,
- *   fromName, encodeSubject
- */
 class GmailClient {
   constructor(config) {
     this.config = config;
@@ -28,8 +16,6 @@ class GmailClient {
     this.gmail = null;
     this.refreshToken = process.env[config.refreshTokenEnv];
   }
-
-  // ── Setup ──────────────────────────────────────────────────────────────────
 
   async initialize() {
     const clientId = process.env[this.config.clientIdEnv]?.replace(/"/g, '');
@@ -67,8 +53,6 @@ class GmailClient {
     const { tokens } = await this.oauth2Client.getToken(code);
     return tokens;
   }
-
-  // ── Gmail API ──────────────────────────────────────────────────────────────
 
   async getSignature() {
     try {
@@ -128,9 +112,6 @@ class GmailClient {
     }
   }
 
-  /**
-   * Plain or RFC 2047 base64-encoded subject header, per account config.
-   */
   _buildSubjectHeader(subject) {
     return this.config.encodeSubject
       ? `Subject: =?UTF-8?B?${Buffer.from(subject).toString('base64')}?=`
@@ -185,10 +166,6 @@ class GmailClient {
     return lines.join('\n');
   }
 
-  /**
-   * Send an email via the Gmail API, with optional file attachments.
-   * Automatically refreshes an expired access token and retries once.
-   */
   async sendEmail(to, subject, htmlContent, textContent, attachments = [], cc = '') {
     if (!this.gmail) {
       const initialized = await this.initialize();

@@ -3,7 +3,7 @@ const { sendSuccess } = require('#shared/response/response.sender')
 const quotationService = require('./quotation.service')
 const quotationQuery = require('./quotation.query')
 const { searchItemDescriptions, invalidateItemDescriptionCache } = require('./quotation.item.description.cache')
-const { sendQuotationViaEmail: sendQuotationEmail } = require('./quotation.email')
+const { sendQuotationViaEmail: sendQuotationEmail, buildQuotationItemsTableHtml } = require('./quotation.email')
 const { buildQuotationFileName, generateQuotationPdfBuffer, buildQuotationFileRecord } = require('./quotation.pdf')
 const { quotationPdf } = require('./quotation.pdf.registration')
 const { readRequestedPdfVersion } = require('#core/pdf/document.pdf.version')
@@ -285,7 +285,14 @@ const emailQuotation = async (req, res) => {
       })),
     ]
 
-    const result = await sendQuotationEmail(emails, vendorName || quotation.company?.vendor || '', recipientName || quotation.company?.attention || '', attachmentsList)
+    const result = await sendQuotationEmail({
+      toList: emails,
+      vendorName: vendorName || quotation.company?.vendor || '',
+      recipientName: recipientName || quotation.company?.attention || '',
+      attachments: attachmentsList,
+      itemsTableHtml: buildQuotationItemsTableHtml(quotation),
+      user: req.user,
+    })
     await markDocumentEmailedToSupplier({ sourceKey: QUOTATION_ACTIVITY_SOURCE_KEY, documentId: refNo })
 
     sendSuccess(res, { success: true, data: result })
@@ -303,10 +310,8 @@ const sendQuotationViaEmail = async (req, res) => {
 
     if (!emails?.length || !pdfFile) return badRequest(res, 'At least one email and PDF are required')
 
-    if (quotationRef) {
-      const doc = await quotationQuery.getQuotationByRef(quotationRef)
-      if (doc?.vendorCode) await quotationService.saveVendorEmail(doc.vendorCode, emails)
-    }
+    const quotation = quotationRef ? await quotationQuery.getQuotationByRef(quotationRef) : null
+    if (quotation?.vendorCode) await quotationService.saveVendorEmail(quotation.vendorCode, emails)
 
     const attachmentsList = [
       { content: pdfFile.buffer, filename: pdfFile.originalname || 'quotation.pdf', mimeType: 'application/pdf' },
@@ -317,7 +322,14 @@ const sendQuotationViaEmail = async (req, res) => {
       })),
     ]
 
-    const result = await sendQuotationEmail(emails, vendorName || '', recipientName || '', attachmentsList)
+    const result = await sendQuotationEmail({
+      toList: emails,
+      vendorName: vendorName || '',
+      recipientName: recipientName || '',
+      attachments: attachmentsList,
+      itemsTableHtml: buildQuotationItemsTableHtml(quotation),
+      user: req.user,
+    })
     if (quotationRef) await markDocumentEmailedToSupplier({ sourceKey: QUOTATION_ACTIVITY_SOURCE_KEY, documentId: quotationRef })
 
     sendSuccess(res, { success: true, data: result })

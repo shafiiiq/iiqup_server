@@ -2,7 +2,8 @@ const logger = require('#shared/logger/logger')
 const HTTP = require('#shared/response/response.status')
 const { sendSuccess, sendError } = require('#shared/response/response.sender')
 const { findMailboxConnection, connectMailbox } = require('./mailbox.connection.service')
-const { listDocumentReplyCandidates, createDocumentDraft } = require('./mailbox.document.service')
+const { createDocumentDraft } = require('./mailbox.document.service')
+const { searchReplyCandidates } = require('./mailbox.gmail.service')
 const { MAILBOX_SCOPES } = require('./mailbox.constant')
 
 const failWith = (res, logTag, error) => {
@@ -46,14 +47,10 @@ const authorizeMailbox = async (req, res) => {
 
 const getReplyCandidates = async (req, res) => {
   try {
-    const { documentId } = req.query
-    if (!documentId) return res.status(HTTP.BAD_REQUEST).json({ success: false, message: 'documentId is required' })
+    const { search } = req.query
+    if (!search) return res.status(HTTP.BAD_REQUEST).json({ success: false, message: 'search is required' })
 
-    const candidates = await listDocumentReplyCandidates({
-      sourceKey: req.params.sourceKey,
-      documentId,
-      user: req.user,
-    })
+    const candidates = await searchReplyCandidates({ uniqueCode: req.user.uniqueCode, query: search })
     sendSuccess(res, { success: true, message: 'Reply candidates retrieved successfully', data: candidates })
   } catch (error) {
     failWith(res, 'getReplyCandidates', error)

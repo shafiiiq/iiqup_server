@@ -1,4 +1,3 @@
-// shared/email/gmail.oauth.js
 const logger = require('#shared/logger/logger')
 const nodemailer = require('nodemailer');
 const { google } = require('googleapis');

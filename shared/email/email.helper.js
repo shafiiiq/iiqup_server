@@ -1,14 +1,6 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// Email Helpers
-// ─────────────────────────────────────────────────────────────────────────────
-
 const fs = require('fs');
 const path = require('path');
 const logger = require('#shared/logger/logger');
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Constants
-// ─────────────────────────────────────────────────────────────────────────────
 
 const MIME_TYPES = {
   '.pdf': 'application/pdf',
@@ -42,13 +34,6 @@ const MONTH_NAMES = [
   'December',
 ];
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Helpers
-// ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * Load a local image and return a base64 data URI, or '' on failure.
- */
 const loadImageAsBase64 = (filename) => {
   try {
     const imgPath = path.join(__dirname, '../../assets/images', filename);
@@ -60,16 +45,10 @@ const loadImageAsBase64 = (filename) => {
   }
 };
 
-/**
- * Resolve MIME type from a filename extension.
- */
 const getMimeType = (filename) =>
   MIME_TYPES[path.extname(filename).toLowerCase()] ??
   'application/octet-stream';
 
-/**
- * Format time (HH:mm) to AM/PM.
- */
 const formatTime = (t) => {
   if (!t) return '';
   const [h, m] = t.split(':').map(Number);
@@ -79,9 +58,6 @@ const formatTime = (t) => {
   return `${hour}:${String(m).padStart(2, '0')} ${period}`;
 };
 
-/**
- * Format a date to "DD Month YYYY", or 'N/A' when absent.
- */
 const formatDate = (d) =>
   d
     ? new Date(d).toLocaleDateString('en-GB', {
@@ -91,9 +67,6 @@ const formatDate = (d) =>
       })
     : 'N/A';
 
-/**
- * Resolve a location value (array or string) into a display string.
- */
 const renderLocation = (location) => {
   if (Array.isArray(location)) return location.at(-1) || '';
   if (typeof location === 'string') return location;
