@@ -3,7 +3,13 @@ const HTTP = require('#shared/response/response.status')
 const { sendError } = require('#shared/response/response.sender')
 const PurchaseOrder = require('./purchase.model')
 
-const SIGNED_FLAG_FIELDS = ['preparedBySigned', 'pmSigned', 'accountsSigned', 'managerSigned', 'ceoSigned']
+const SIGNED_FLAG_FIELDS = [
+  'preparedBySigned',
+  'pmSigned',
+  'accountsSigned',
+  'managerSigned',
+  'ceoSigned',
+]
 
 const badRequest = (res, message) => res.status(HTTP.BAD_REQUEST).json({ success: false, message })
 
