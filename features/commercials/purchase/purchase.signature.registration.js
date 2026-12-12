@@ -30,7 +30,7 @@ const isManagingDirectorDocument = (purchaseorder) =>
 const buildSlots = (purchaseorder) => {
   const isManagingDirector = isManagingDirectorDocument(purchaseorder)
   return [
-    { slotId: SLOT_ID.PREPARED_BY, label: 'Prepared By Workshop Manager', order: 1, allowedRoles: [USER_ROLES.WORKSHOP_MANAGER] },
+    { slotId: SLOT_ID.PREPARED_BY, label: 'Requested By Workshop Manager', order: 1, allowedRoles: [USER_ROLES.WORKSHOP_MANAGER] },
     { slotId: SLOT_ID.OPERATIONS_MANAGER, label: 'Operations Manager', order: 2, allowedRoles: [USER_ROLES.MANAGER] },
     { slotId: SLOT_ID.PURCHASE_MANAGER, label: 'Purchase Manager', order: 3, allowedRoles: [USER_ROLES.PURCHASE_MANAGER] },
     { slotId: SLOT_ID.ACCOUNTS, label: 'Accounts Dept', order: 4, allowedRoles: [USER_ROLES.ACCOUNTANT] },

@@ -26,7 +26,7 @@ const buildSigners = (purchaseorder) => {
 
   return [
     buildSignerSlot({
-      label: 'Prepared By Workshop Manager',
+      label: 'Requested By Workshop Manager',
       signed: isPreparedBySigned(purchaseorder),
       signedBy: details.PREPARED_BY?.approvedBy,
       fallbackCode: process.env.WORKSHOP_MANAGER,
