@@ -3,7 +3,13 @@ const HTTP = require('#shared/response/response.status')
 const PurchaseOrder = require('./purchase.model')
 const wsUtils = require('#core/socket/socket.io')
 const dashboardServices = require('#features/dashboard/dashboard.service')
-const { buildSignatures, resolveVendorCode, calculateTotal, wrapServiceError } = require('./purchase.helper')
+const {
+  buildSignatures,
+  resolveVendorCode,
+  calculateTotal,
+  withSignedEditInvalidation,
+  wrapServiceError,
+} = require('./purchase.helper')
 const { buildAmendmentFields } = require('./purchase.amendment')
 
 const UPLOAD_ALLOWED_STATUSES = [
@@ -146,14 +152,6 @@ const updatePurchaseOrder = async (refNo, updateData) => {
       )
     }
 
-    const hasAnySignature =
-      existingPurchaseOrder.preparedBySigned === true ||
-      existingPurchaseOrder.pmSigned ||
-      existingPurchaseOrder.accountsSigned ||
-      existingPurchaseOrder.managerSigned ||
-      existingPurchaseOrder.ceoSigned
-    if (hasAnySignature) throw new Error('Signed Purchase Order cannot be edited. Create an amendment instead.')
-
     if (updateData.items?.length > 0) {
       updateData.totalAmount = updateData.items.reduce((sum, item) => sum + (item.totalPrice || 0), 0)
     }
@@ -165,10 +163,11 @@ const updatePurchaseOrder = async (refNo, updateData) => {
     delete updateData.amendedBy
     delete updateData.amendmentReason
 
-    return await PurchaseOrder.findOneAndUpdate({ purchaseorderRef: refNo.trim() }, { $set: updateData }, {
-      new: true,
-      runValidators: true,
-    })
+    return await PurchaseOrder.findOneAndUpdate(
+      { purchaseorderRef: refNo.trim() },
+      withSignedEditInvalidation(existingPurchaseOrder, { $set: updateData }),
+      { new: true, runValidators: true }
+    )
   } catch (error) {
     throw wrapServiceError('updatePurchaseOrder', error)
   }

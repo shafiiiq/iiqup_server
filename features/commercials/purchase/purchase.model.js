@@ -187,6 +187,7 @@ const purchaseorderSchema = new mongoose.Schema(
     ceoSigned: { type: Boolean, required: true, default: false },
     isAmendmented: { type: Boolean, default: false },
     amendments: { type: [amendmentSchema], default: [] },
+    editRevision: { type: Number, default: 0 },
     purchaseorderDetails: { type: purchaseorderTrackingSchema },
     approvalTrail: { type: [approvalTrailSchema], default: [] },
     pdf: buildDocumentPdfSchemaDefinition(),

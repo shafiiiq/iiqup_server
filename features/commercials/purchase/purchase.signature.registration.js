@@ -144,7 +144,7 @@ const applyPurchaseOrderSignature = async ({ document, slot, signer, event, wasO
 registerSignatureSource(PURCHASE_ORDER_SOURCE_KEY, {
   loadDocument: loadPurchaseOrder,
   getSlots: buildSlots,
-  getRevision: (purchaseorder) => purchaseorder.amendments?.length || 0,
+  getRevision: (purchaseorder) => (purchaseorder.amendments?.length || 0) + (purchaseorder.editRevision || 0),
   buildCanonicalContent: resolveEffectiveContent,
   assertSignable: assertPurchaseOrderSignable,
   canViewDocument: (requester) => Boolean(requester?.id),
