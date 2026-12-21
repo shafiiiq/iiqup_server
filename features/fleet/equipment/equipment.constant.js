@@ -80,8 +80,6 @@ export const EQUIPMENT_DEFAULT_EXPORT_COLUMNS = {
   tpcExpiry: false,
 };
 
-export const EQUIPMENT_ANSARI_STAFF_SITE_KEYWORD = 'ansari staff';
-
 export const EQUIPMENT_MOBILIZE_DEFAULT_SHIFTS = [
   { operatorName: '', operatorId: '', shiftName: 'Day Shift', shiftStart: '', shiftEnd: '' },
   { operatorName: '', operatorId: '', shiftName: 'Night Shift', shiftStart: '', shiftEnd: '' },

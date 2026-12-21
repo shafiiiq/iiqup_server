@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { EQUIPMENT_TYPES, EQUIPMENT_TYPE_VALUES } = require('./equipment.type.constant');
 
 const certificationBodySchema = new mongoose.Schema(
   {
@@ -62,6 +63,12 @@ const equipmentSchema = new mongoose.Schema(
     brand: { type: String, required: true },
     year: { type: Number, required: true },
     company: { type: String, required: true, default: 'ATE' },
+    equipmentType: {
+      type: String,
+      enum: EQUIPMENT_TYPE_VALUES,
+      required: true,
+      default: EQUIPMENT_TYPES.RENTAL,
+    },
 
     coc: { type: String, default: '' },
     istimaraExpiry: { type: String, default: '' },
@@ -187,6 +194,7 @@ equipmentSchema.index({ status: 1 });
 equipmentSchema.index({ site: 1 });
 equipmentSchema.index({ hired: 1 });
 equipmentSchema.index({ hired: 1, year: -1, createdAt: -1 });
+equipmentSchema.index({ equipmentType: 1, hired: 1 });
 
 equipmentSchema.index({
   machine: 'text',

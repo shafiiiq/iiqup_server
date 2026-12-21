@@ -11,6 +11,12 @@ const buildHiredQuery = (hiredFilter) => {
   return {};
 };
 
+const buildEquipmentTypeQuery = (equipmentType, excludeEquipmentType) => {
+  if (equipmentType) return { equipmentType };
+  if (excludeEquipmentType) return { equipmentType: { $nin: [].concat(excludeEquipmentType) } };
+  return {};
+};
+
 const buildStatusQuery = (status) => ({
   status: { $regex: new RegExp(`^${status}$`, 'i') },
 });
@@ -153,6 +159,7 @@ const getCurrentDateTime = () => {
 
 module.exports = {
   buildHiredQuery,
+  buildEquipmentTypeQuery,
   buildStatusQuery,
   buildSiteQuery,
   buildSearchQuery,

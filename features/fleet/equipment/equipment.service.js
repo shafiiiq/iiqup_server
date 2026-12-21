@@ -9,9 +9,11 @@ const mobilizationModel = require('../mobilization/mobilization.model');
 const mobilizationService = require('../mobilization/mobilization.service');
 const dashboardServices = require('#features/dashboard/dashboard.service');
 const { safeUpdateOperator } = require('./equipment.utils');
-const { NOTIFICATION_PRIORITY, STAFF_MAIN, DEFAULT_FETCH_LIMIT, EQUIPMENT_ANSARI_STAFF_SITE_KEYWORD } = require('./equipment.constant');
+const { DEFAULT_FETCH_LIMIT } = require('./equipment.constant');
+const { EQUIPMENT_TYPES, EQUIPMENT_TYPES_EXCLUDED_FROM_SITE_VIEW } = require('./equipment.type.constant');
 const {
   buildHiredQuery,
+  buildEquipmentTypeQuery,
   buildStatusQuery,
   buildSiteQuery,
   buildSearchQuery,
@@ -64,7 +66,9 @@ const fetchEquipments = async (
   hiredFilter = null,
   statusFilter = null,
   siteFilter = null,
-  excludeStatusFilter = null
+  excludeStatusFilter = null,
+  equipmentType = null,
+  excludeEquipmentType = null
 ) => {
   try {
     const statusQuery = Array.isArray(statusFilter) && statusFilter.length
@@ -77,6 +81,7 @@ const fetchEquipments = async (
       ...buildHiredQuery(hiredFilter),
       ...statusQuery,
       ...(siteFilter ? buildSiteQuery(siteFilter) : {}),
+      ...buildEquipmentTypeQuery(equipmentType, excludeEquipmentType),
     };
 
     const { page = 1, limit = DEFAULT_FETCH_LIMIT, skip = 0 } = pagination || {};
@@ -138,7 +143,14 @@ const fetchEquipmentByRegNo = async (regNo) => {
   }
 };
 
-const fetchEquipmentsForExport = async (hiredFilter = null, statusFilter = null, siteFilter = null, excludeStatusFilter = null) => {
+const fetchEquipmentsForExport = async (
+  hiredFilter = null,
+  statusFilter = null,
+  siteFilter = null,
+  excludeStatusFilter = null,
+  equipmentType = null,
+  excludeEquipmentType = null
+) => {
   try {
     const statusQuery = Array.isArray(statusFilter) && statusFilter.length
       ? { status: { $in: statusFilter } }
@@ -150,6 +162,7 @@ const fetchEquipmentsForExport = async (hiredFilter = null, statusFilter = null,
       ...buildHiredQuery(hiredFilter),
       ...statusQuery,
       ...(siteFilter ? buildSiteQuery(siteFilter) : {}),
+      ...buildEquipmentTypeQuery(equipmentType, excludeEquipmentType),
     };
 
     const data = await equipmentModel
@@ -232,19 +245,28 @@ const fetchEquipmentStats = async (hiredFilter = null) => {
 
 const fetchEquipmentTabCounts = async () => {
   try {
-    const [ownStatusCounts, hiredTotal, leasedTotal, ansariStaffTotal, siteEquipmentCounts] = await Promise.all([
+    const [
+      ownStatusCounts,
+      hiredTotal,
+      leasedTotal,
+      transportationTotal,
+      officeVehicleTotal,
+      mechanicVehicleTotal,
+      powerEquipmentTotal,
+      siteEquipmentCounts,
+    ] = await Promise.all([
       equipmentModel.aggregate([
-        { $match: { hired: false } },
+        { $match: { hired: false, equipmentType: EQUIPMENT_TYPES.RENTAL } },
         { $group: { _id: { $toLower: '$status' }, count: { $sum: 1 } } },
       ]),
-      equipmentModel.countDocuments({ hired: true }),
+      equipmentModel.countDocuments({ hired: true, equipmentType: EQUIPMENT_TYPES.RENTAL }),
       equipmentModel.countDocuments({ status: { $regex: /^leased$/i } }),
-      equipmentModel.countDocuments({
-        hired: false,
-        site: { $regex: EQUIPMENT_ANSARI_STAFF_SITE_KEYWORD, $options: 'i' },
-      }),
+      equipmentModel.countDocuments({ equipmentType: EQUIPMENT_TYPES.TRANSPORTATION }),
+      equipmentModel.countDocuments({ equipmentType: EQUIPMENT_TYPES.OFFICE_VEHICLE }),
+      equipmentModel.countDocuments({ equipmentType: EQUIPMENT_TYPES.MECHANIC_VEHICLE }),
+      equipmentModel.countDocuments({ equipmentType: EQUIPMENT_TYPES.POWER_EQUIPMENT }),
       equipmentModel.aggregate([
-        { $match: { status: { $ne: 'sold' } } },
+        { $match: { status: { $ne: 'sold' }, equipmentType: { $nin: EQUIPMENT_TYPES_EXCLUDED_FROM_SITE_VIEW } } },
         {
           $addFields: {
             __currentSite: { $arrayElemAt: ['$site', -1] },
@@ -285,7 +307,10 @@ const fetchEquipmentTabCounts = async () => {
         },
         hired: hiredTotal,
         leased: leasedTotal,
-        ansariStaff: ansariStaffTotal,
+        transportation: transportationTotal,
+        officeVehicles: officeVehicleTotal,
+        mechanicVehicles: mechanicVehicleTotal,
+        powerEquipments: powerEquipmentTotal,
         sites: siteList.length,
         siteList,
       },
@@ -410,7 +435,7 @@ const fetchSiteMachineBreakdown = async (site) => {
     if (!site) return { status: HTTP.BAD_REQUEST, ok: false, message: 'site is required' };
 
     const breakdown = await equipmentModel.aggregate([
-      { $match: { status: { $ne: 'sold' } } },
+      { $match: { status: { $ne: 'sold' }, equipmentType: { $nin: EQUIPMENT_TYPES_EXCLUDED_FROM_SITE_VIEW } } },
       { $addFields: { __currentSite: { $arrayElemAt: ['$site', -1] } } },
       { $match: { __currentSite: site } },
       { $group: { _id: '$machine', count: { $sum: 1 } } },

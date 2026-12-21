@@ -15,7 +15,7 @@ const addEquipment = async (req, res) => {
 
 const getEquipments = async (req, res) => {
   try {
-    const { hired, status, site, excludeStatus } = req.query;
+    const { hired, status, site, excludeStatus, equipmentType, excludeEquipmentType } = req.query;
     const statusFilter = Array.isArray(status) ? status : status ? [status] : null;
     const excludeStatusFilter = Array.isArray(excludeStatus) ? excludeStatus : excludeStatus ? [excludeStatus] : null;
 
@@ -23,7 +23,15 @@ const getEquipments = async (req, res) => {
       await equipmentService.autoDemobilizeOverdueEquipment();
     }
 
-    const result = await equipmentService.fetchEquipments(req.pagination, hired, statusFilter, site || null, excludeStatusFilter);
+    const result = await equipmentService.fetchEquipments(
+      req.pagination,
+      hired,
+      statusFilter,
+      site || null,
+      excludeStatusFilter,
+      equipmentType || null,
+      excludeEquipmentType || null
+    );
     respond(res, result);
   } catch (error) {
     logger.error('[EquipmentController] getEquipments:', error);
@@ -53,11 +61,18 @@ const getEquipmentByRegNo = async (req, res) => {
 
 const getEquipmentsForExport = async (req, res) => {
   try {
-    const { hired, status, site, excludeStatus } = req.query;
+    const { hired, status, site, excludeStatus, equipmentType, excludeEquipmentType } = req.query;
     const statusFilter = Array.isArray(status) ? status : status ? [status] : null;
     const excludeStatusFilter = Array.isArray(excludeStatus) ? excludeStatus : excludeStatus ? [excludeStatus] : null;
 
-    const result = await equipmentService.fetchEquipmentsForExport(hired, statusFilter, site || null, excludeStatusFilter);
+    const result = await equipmentService.fetchEquipmentsForExport(
+      hired,
+      statusFilter,
+      site || null,
+      excludeStatusFilter,
+      equipmentType || null,
+      excludeEquipmentType || null
+    );
     respond(res, result);
   } catch (error) {
     logger.error('[EquipmentController] getEquipmentsForExport:', error);
