@@ -253,6 +253,8 @@ const fetchEquipmentTabCounts = async () => {
       officeVehicleTotal,
       mechanicVehicleTotal,
       powerEquipmentTotal,
+      fleetOwnTotal,
+      fleetHiredTotal,
       siteEquipmentCounts,
     ] = await Promise.all([
       equipmentModel.aggregate([
@@ -265,6 +267,8 @@ const fetchEquipmentTabCounts = async () => {
       equipmentModel.countDocuments({ equipmentType: EQUIPMENT_TYPES.OFFICE_VEHICLE }),
       equipmentModel.countDocuments({ equipmentType: EQUIPMENT_TYPES.MECHANIC_VEHICLE }),
       equipmentModel.countDocuments({ equipmentType: EQUIPMENT_TYPES.POWER_EQUIPMENT }),
+      equipmentModel.countDocuments({ hired: false, status: { $not: /^sold$/i } }),
+      equipmentModel.countDocuments({ hired: true }),
       equipmentModel.aggregate([
         { $match: { status: { $ne: 'sold' }, equipmentType: { $nin: EQUIPMENT_TYPES_EXCLUDED_FROM_SITE_VIEW } } },
         {
@@ -311,6 +315,10 @@ const fetchEquipmentTabCounts = async () => {
         officeVehicles: officeVehicleTotal,
         mechanicVehicles: mechanicVehicleTotal,
         powerEquipments: powerEquipmentTotal,
+        fleetTotals: {
+          own: fleetOwnTotal,
+          hired: fleetHiredTotal,
+        },
         sites: siteList.length,
         siteList,
       },
