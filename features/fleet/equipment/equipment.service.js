@@ -243,7 +243,7 @@ const fetchEquipmentStats = async (hiredFilter = null) => {
   }
 };
 
-const fetchEquipmentTabCounts = async () => {
+const fetchEquipmentTabCounts = async (isNativeAppClient = false) => {
   try {
     const [
       ownStatusCounts,
@@ -303,7 +303,7 @@ const fetchEquipmentTabCounts = async () => {
       ok: true,
       data: {
         own: {
-          total: ownTotal,
+          total: isNativeAppClient ? fleetOwnTotal : ownTotal,
           active: ownStatusBreakdown.active + ownStatusBreakdown.leased + ownStatusBreakdown.going + ownStatusBreakdown.loading,
           idle: ownStatusBreakdown.idle,
           maintenance: ownStatusBreakdown.maintenance,

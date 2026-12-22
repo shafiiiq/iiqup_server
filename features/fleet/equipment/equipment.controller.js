@@ -157,7 +157,8 @@ const getEquipmentStats = async (req, res) => {
 const getEquipmentTabCounts = async (req, res) => {
   try {
     await equipmentService.autoDemobilizeOverdueEquipment();
-    const result = await equipmentService.fetchEquipmentTabCounts();
+    const isNativeAppClient = !/mozilla/i.test(req.get('user-agent') || '');
+    const result = await equipmentService.fetchEquipmentTabCounts(isNativeAppClient);
     respond(res, result);
   } catch (error) {
     logger.error('[EquipmentController] getEquipmentTabCounts:', error);
