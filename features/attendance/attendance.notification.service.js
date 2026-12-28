@@ -1,4 +1,5 @@
 const { notifySafely } = require('#features/notification/notification.dispatcher');
+const Attendance = require('./attendance.model');
 const {
   buildAttendanceNotificationTitle,
   buildAttendanceNotificationBody,
@@ -14,6 +15,7 @@ const sendAttendancePunchNotification = (attendance) =>
     title: buildAttendanceNotificationTitle(attendance),
     body: buildAttendanceNotificationBody(attendance),
     priority: 'high',
+    categoryKey: Attendance.modelName,
   });
 
 module.exports = { sendAttendancePunchNotification };
