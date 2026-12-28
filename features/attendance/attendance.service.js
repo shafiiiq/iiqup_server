@@ -1,81 +1,9 @@
 const logger = require('#shared/logger/logger');
-
-const HTTP = require('#shared/response/response.status')
-// services/attendance.service.js
 const Attendance = require('./attendance.model');
+const { sendAttendancePunchNotification } = require('./attendance.notification.service');
 const moment = require('moment');
-require('dotenv').config();
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Helpers
-// ─────────────────────────────────────────────────────────────────────────────
 
-const NOTIFICATION_RECIPIENTS = [
-  process.env.MAINTENANCE_HEAD,
-  process.env.WORKSHOP_MANAGER,
-  process.env.SUPER_ADMIN,
-];
-
-const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
-
-/**
- * Capitalises each word in a name string.
- */
-const standardizeName = (name) => {
-  if (!name) return '';
-  return name
-    .toLowerCase()
-    .split(' ')
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ');
-};
-
-/**
- * Converts a 24-hour HH:MM time string to 12-hour format (e.g. "14:30" → "2:30PM").
- */
-const formatTime = (timeString) => {
-  const [hours, minutes] = timeString.split(':');
-  const hour24 = parseInt(hours);
-  const hour12 = hour24 === 0 ? 12 : hour24 > 12 ? hour24 - 12 : hour24;
-  const ampm = hour24 >= 12 ? 'PM' : 'AM';
-  return `${hour12}:${minutes}${ampm}`;
-};
-
-/**
- * Returns a human-readable date label relative to today
- * (e.g. "today (5 June)", "yesterday (4 June)", "on 3 June").
- */
-const formatDate = (dateString) => {
-  const date = new Date(dateString);
-  const today = new Date();
-  const yesterday = new Date(today);
-  yesterday.setDate(yesterday.getDate() - 1);
-
-  const todayStr = today.toISOString().split('T')[0];
-  const yesterdayStr = yesterday.toISOString().split('T')[0];
-  const label = `${date.getDate()} ${MONTHS[date.getMonth()]}`;
-
-  if (dateString === todayStr) return `today (${label})`;
-  if (dateString === yesterdayStr) return `yesterday (${label})`;
-  return `on ${label}`;
-};
-
-/**
- * Returns the ISO week number for a given Date.
- */
 const getWeekNumber = (date) => {
   const d = new Date(
     Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())
@@ -86,14 +14,6 @@ const getWeekNumber = (date) => {
   return Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Punch Type Logic
-// ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * Determines whether a new punch should be IN or OUT based on its
- * chronological position among existing punches for the same employee/day.
- */
 const determinePunchType = async (pin, currentDateTime) => {
   const dateOnly = moment(currentDateTime).format('YYYY-MM-DD');
   const todayPunches = await Attendance.find({ pin, dateOnly }).sort({
@@ -122,11 +42,6 @@ const determinePunchType = async (pin, currentDateTime) => {
   return insertPosition % 2 === 0 ? 'IN' : 'OUT';
 };
 
-/**
- * Re-assigns IN/OUT types to all punches for an employee on a given date
- * in strict chronological order (0=IN, 1=OUT, 2=IN, …).
- * Returns the number of records processed.
- */
 const recalculatePunchTypes = async (pin, date) => {
   const dateOnly = moment(date).format('YYYY-MM-DD');
   const punches = await Attendance.find({ pin, dateOnly }).sort({
@@ -146,16 +61,6 @@ const recalculatePunchTypes = async (pin, date) => {
   return punches.length;
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Write Operations
-// ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * Saves a new attendance record from a ZKTeco punch event.
- * Skips duplicates (by originalId or unique index violation).
- * Fires in-app and push notifications after saving.
- * Returns the saved record, or null if it already existed.
- */
 const addAttendance = async (attendanceData) => {
   try {
     const punchDateTime = new Date();
@@ -197,7 +102,13 @@ const addAttendance = async (attendanceData) => {
 
     await recalculatePunchTypes(attendanceData.pin, punchDateTime);
 
-    return savedAttendance;
+    const recalculatedAttendance = await Attendance.findById(savedAttendance._id);
+
+    sendAttendancePunchNotification(recalculatedAttendance)
+      .then((notification) => notification && markAsProcessed([recalculatedAttendance._id]))
+      .catch((error) => logger.error('[AttendanceService] attendance notification:', error));
+
+    return recalculatedAttendance;
   } catch (error) {
     if (error.code === 11000) return null;
     logger.error('[AttendanceService] addAttendance:', error);
@@ -205,53 +116,6 @@ const addAttendance = async (attendanceData) => {
   }
 };
 
-const setZktecoPin = async (_id, zktecoPin) => {
-  const mechanic = await Mechanic.findById(_id);
-
-  if (!mechanic) {
-    return null;
-  }
-
-  mechanic.zktecoPin = zktecoPin;
-  return mechanic.save();
-};
-
-/**
- * Batch re-assigns punch types for all records matching optional pin/date filters.
- * If no filters are provided, processes every employee and every date.
- */
-const fixExistingPunchTypes = async (pin = null, date = null) => {
-  try {
-    const query = {};
-    if (pin) query.pin = pin;
-    if (date) query.dateOnly = moment(date).format('YYYY-MM-DD');
-
-    const pins = await Attendance.distinct('pin', query);
-    let totalFixed = 0;
-
-    for (const employeePin of pins) {
-      if (date) {
-        totalFixed += await recalculatePunchTypes(employeePin, date);
-      } else {
-        const dates = await Attendance.distinct('dateOnly', {
-          pin: employeePin,
-        });
-        for (const dateOnly of dates) {
-          totalFixed += await recalculatePunchTypes(employeePin, dateOnly);
-        }
-      }
-    }
-
-    return { message: `Fixed punch types for ${totalFixed} records` };
-  } catch (error) {
-    logger.error('[AttendanceService] fixExistingPunchTypes:', error);
-    throw error;
-  }
-};
-
-/**
- * Marks a list of attendance records as processed and notification-sent.
- */
 const markAsProcessed = async (recordIds) => {
   try {
     return await Attendance.updateMany(
@@ -264,14 +128,6 @@ const markAsProcessed = async (recordIds) => {
   }
 };
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Read Operations
-// ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * Returns attendance records filtered by any combination of
- * pin, date, month, year, week, empName, or date range.
- */
 const getLiveMecAttendance = async (userId, filters = {}) => {
   try {
     const query = {};
@@ -301,10 +157,6 @@ const getLiveMecAttendance = async (userId, filters = {}) => {
   }
 };
 
-/**
- * Returns aggregated working-hours statistics per employee per day.
- * Supports optional pin, month, and year filters.
- */
 const getAttendanceStats = async (filters = {}) => {
   try {
     const matchStage = {};
@@ -344,9 +196,6 @@ const getAttendanceStats = async (filters = {}) => {
   }
 };
 
-/**
- * Returns all attendance records for today, sorted by most recent punch.
- */
 const getTodayAttendance = async () => {
   try {
     const today = moment().format('YYYY-MM-DD');
@@ -359,113 +208,11 @@ const getTodayAttendance = async () => {
   }
 };
 
-/**
- * Returns all records that have not yet had a notification sent.
- */
-const getUnprocessedRecords = async () => {
-  try {
-    return await Attendance.find({ notificationSent: false }).sort({
-      punchDateTime: 1,
-    });
-  } catch (error) {
-    logger.error('[AttendanceService] getUnprocessedRecords:', error);
-    throw error;
-  }
-};
-
-// ─────────────────────────────────────────────────────────────────────────────
-// WhatsApp (currently disabled)
-// ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * Sends an attendance alert via WhatsApp to configured recipients.
- * Currently unused — kept for future re-enablement.
- */
-const sendWhatsAppMessage = async (empName, punchType, time, date) => {
-  try {
-    const axios = require('axios');
-
-    if (!process.env.WHATSAPP_ACCESS_TOKEN) {
-      throw new Error(
-        'WHATSAPP_ACCESS_TOKEN is not set in environment variables'
-      );
-    }
-
-    if (!process.env.WHATSAPP_PHONE_NUMBER_ID) {
-      throw new Error(
-        'WHATSAPP_PHONE_NUMBER_ID is not set in environment variables'
-      );
-    }
-
-    const message =
-      `🕒 *Attendance Alert*\n\n` +
-      `👤 Employee: ${empName}\n` +
-      `📍 Status: Punched ${punchType}\n` +
-      `⏰ Time: ${time}\n` +
-      `📅 Date: ${date}`;
-
-    const recipients = [
-      process.env.WHATSAPP_NUMBER_1,
-      process.env.WHATSAPP_NUMBER_2,
-    ].filter(Boolean);
-
-    if (recipients.length === 0) {
-      logger.warn(
-        '[AttendanceService] sendWhatsAppMessage — no recipients configured'
-      );
-      return;
-    }
-
-    for (const number of recipients) {
-      const cleanNumber = number.replace(/\D/g, '');
-
-      const response = await axios.post(
-        `https://graph.facebook.com/v18.0/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`,
-        {
-          messaging_product: 'whatsapp',
-          to: cleanNumber,
-          type: 'text',
-          text: { body: message },
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${process.env.WHATSAPP_ACCESS_TOKEN}`,
-            'Content-Type': 'application/json',
-          },
-        }
-      );
-
-      logger.info(
-        `[AttendanceService] sendWhatsAppMessage — sent to ${cleanNumber}:`,
-        response.data
-      );
-    }
-  } catch (error) {
-    logger.error('[AttendanceService] sendWhatsAppMessage:', error.message);
-    if (error.response) {
-      logger.error(
-        '[AttendanceService] sendWhatsAppMessage — response:',
-        error.response.data
-      );
-    }
-  }
-};
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Exports
-// ─────────────────────────────────────────────────────────────────────────────
-
 module.exports = {
-  // Write
   addAttendance,
-  fixExistingPunchTypes,
   recalculatePunchTypes,
   markAsProcessed,
-  // Read
   getLiveMecAttendance,
   getAttendanceStats,
   getTodayAttendance,
-  getUnprocessedRecords,
-  // WhatsApp
-  sendWhatsAppMessage,
 };

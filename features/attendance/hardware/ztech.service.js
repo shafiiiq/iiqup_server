@@ -1,8 +1,7 @@
 const logger = require('#shared/logger/logger');
 
-const HTTP = require('#shared/response/response.status')
 const Mechanic = require('#features/user/mechanic/mechanic.model');
-const attendanceController = require('../attendance.controller');
+const { saveDevicePunch } = require('../attendance.device.punch.service');
 
 const parseZKTecoAttendanceData = (dataString) => {
   try {
@@ -86,7 +85,7 @@ const processAttendanceRecord = async (record) => {
     location: 'ZKTeco Device',
   };
 
-  await attendanceController.sendToServer({ body: formattedRecord });
+  await saveDevicePunch(formattedRecord);
 };
 
 const setZktecoPin = async (_id, zktecoPin) => {
@@ -101,7 +100,6 @@ const setZktecoPin = async (_id, zktecoPin) => {
 };
 
 module.exports = {
-  parseZKTecoAttendanceData,
   extractAttendanceData,
   processAttendanceRecord,
   setZktecoPin,
