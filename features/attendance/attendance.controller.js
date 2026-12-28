@@ -1,6 +1,7 @@
 const { sendSuccess, sendError } = require('#shared/response/response.sender');
 const attendanceService = require('./attendance.service');
 const { buildDailyReport } = require('./attendance.daily.report');
+const { getQatarToday } = require('./attendance.time');
 
 const createAttendance = async (req, res) => {
   try {
@@ -68,7 +69,7 @@ const getAttendanceStats = async (req, res) => {
 
 const getDailyReport = async (req, res) => {
   try {
-    const targetDate = req.query.date || new Date().toISOString().split('T')[0];
+    const targetDate = req.query.date || getQatarToday();
     const attendances = await attendanceService.getLiveMecAttendance(null, { date: targetDate });
     const report = buildDailyReport(attendances);
 

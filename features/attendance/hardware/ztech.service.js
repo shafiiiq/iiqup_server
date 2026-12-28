@@ -67,18 +67,12 @@ const extractAttendanceData = (body) => {
 };
 
 const processAttendanceRecord = async (record) => {
-  const now = new Date();
-  const timestampParts = record.timestamp ? record.timestamp.split(' ') : [];
-  const currentTime =
-    timestampParts.length > 1
-      ? timestampParts[1]
-      : now.toTimeString().split(' ')[0];
 
   const formattedRecord = {
     id: Number.isFinite(record.id) ? record.id : Date.now() * 1000,
     pin: record.pin,
     emp_name: `Employee ${record.pin}`,
-    punch_time: currentTime,
+    punch_time: record.timestamp,
     state: record.punchType || record.state || '255',
     work_code: record.workCode || record.work_code || '0',
     photo: '',

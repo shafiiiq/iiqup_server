@@ -1,7 +1,6 @@
 const logger = require('#shared/logger/logger');
 const attendanceService = require('./attendance.service');
 const { resolveEmployeeName } = require('./attendance.employee.name');
-const { convertToQatarTime } = require('./attendance.time');
 
 const saveDevicePunch = async ({ id, pin, punch_time, state, work_code, location }) => {
   try {
@@ -17,7 +16,7 @@ const saveDevicePunch = async ({ id, pin, punch_time, state, work_code, location
       id,
       pin: parsedPin,
       emp_name: employeeName,
-      punch_time: convertToQatarTime(punch_time),
+      punch_time,
       state,
       work_code,
       location,

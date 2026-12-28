@@ -1,106 +1,47 @@
 const logger = require('#shared/logger/logger');
 const Attendance = require('./attendance.model');
 const { sendAttendancePunchNotification } = require('./attendance.notification.service');
-const moment = require('moment');
+const { getQatarToday, resolvePunchMoment } = require('./attendance.time');
 
+const recalculatePunchTypes = async (pin, dateOnly) => {
+  const punches = await Attendance.find({ pin, dateOnly }).sort({ punchDateTime: 1 });
 
-const getWeekNumber = (date) => {
-  const d = new Date(
-    Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())
-  );
-  const dayNum = d.getUTCDay() || 7;
-  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
-  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-  return Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
-};
+  for (const [punchIndex, punch] of punches.entries()) {
+    const punchType = punchIndex % 2 === 0 ? 'IN' : 'OUT';
 
-const determinePunchType = async (pin, currentDateTime) => {
-  const dateOnly = moment(currentDateTime).format('YYYY-MM-DD');
-  const todayPunches = await Attendance.find({ pin, dateOnly }).sort({
-    punchDateTime: 1,
-  });
-
-  if (todayPunches.length === 0) return 'IN';
-
-  const existingPunch = todayPunches.find((punch) =>
-    moment(punch.punchDateTime).isSame(moment(currentDateTime))
-  );
-
-  if (existingPunch) return existingPunch.punchType;
-
-  let insertPosition = 0;
-  for (let i = 0; i < todayPunches.length; i++) {
-    if (
-      moment(currentDateTime).isAfter(moment(todayPunches[i].punchDateTime))
-    ) {
-      insertPosition = i + 1;
-    } else {
-      break;
+    if (punch.punchType !== punchType) {
+      await Attendance.findByIdAndUpdate(punch._id, { punchType });
     }
   }
-
-  return insertPosition % 2 === 0 ? 'IN' : 'OUT';
-};
-
-const recalculatePunchTypes = async (pin, date) => {
-  const dateOnly = moment(date).format('YYYY-MM-DD');
-  const punches = await Attendance.find({ pin, dateOnly }).sort({
-    punchDateTime: 1,
-  });
-
-  for (let i = 0; i < punches.length; i++) {
-    const correctPunchType = i % 2 === 0 ? 'IN' : 'OUT';
-
-    if (punches[i].punchType !== correctPunchType) {
-      await Attendance.findByIdAndUpdate(punches[i]._id, {
-        punchType: correctPunchType,
-      });
-    }
-  }
-
-  return punches.length;
 };
 
 const addAttendance = async (attendanceData) => {
   try {
-    const punchDateTime = new Date();
-    const [hours, minutes, seconds] = attendanceData.punch_time.split(':');
-    punchDateTime.setHours(
-      parseInt(hours),
-      parseInt(minutes),
-      parseInt(seconds),
-      0
-    );
-
-    const existingRecord = await Attendance.findOne({
-      originalId: attendanceData.id,
-    });
+    const existingRecord = await Attendance.findOne({ originalId: attendanceData.id });
     if (existingRecord) return null;
 
-    const punchType = await determinePunchType(
-      attendanceData.pin,
-      punchDateTime
-    );
+    const punchMoment = resolvePunchMoment(attendanceData.punch_time);
+    const dateOnly = punchMoment.format('YYYY-MM-DD');
+    const timeOnly = punchMoment.format('HH:mm:ss');
 
     const savedAttendance = await Attendance.create({
       originalId: attendanceData.id,
       pin: attendanceData.pin,
       empName: attendanceData.emp_name,
-      punchTime: attendanceData.punch_time,
-      punchDateTime,
+      punchTime: timeOnly,
+      punchDateTime: punchMoment.toDate(),
       state: attendanceData.state,
       workCode: attendanceData.work_code,
       photo: attendanceData.photo || '',
       location: attendanceData.location,
-      punchType,
-      dateOnly: moment(punchDateTime).format('YYYY-MM-DD'),
-      timeOnly: attendanceData.punch_time,
-      weekNumber: getWeekNumber(punchDateTime),
-      monthYear: moment(punchDateTime).format('YYYY-MM'),
-      year: punchDateTime.getFullYear(),
+      dateOnly,
+      timeOnly,
+      weekNumber: punchMoment.isoWeek(),
+      monthYear: punchMoment.format('YYYY-MM'),
+      year: punchMoment.year(),
     });
 
-    await recalculatePunchTypes(attendanceData.pin, punchDateTime);
+    await recalculatePunchTypes(attendanceData.pin, dateOnly);
 
     const recalculatedAttendance = await Attendance.findById(savedAttendance._id);
 
@@ -198,8 +139,7 @@ const getAttendanceStats = async (filters = {}) => {
 
 const getTodayAttendance = async () => {
   try {
-    const today = moment().format('YYYY-MM-DD');
-    return await Attendance.find({ dateOnly: today }).sort({
+    return await Attendance.find({ dateOnly: getQatarToday() }).sort({
       punchDateTime: -1,
     });
   } catch (error) {
