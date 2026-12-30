@@ -8,6 +8,7 @@ const archiveService = require('./document.archive.service');
 const historyService = require('./document.history.service');
 const expiryService = require('./document.expiry.service');
 const convertService = require('./document.convert.service');
+const recoveryService = require('./document.recovery.service');
 const { SUPPORTED_SOURCE_TYPES, isValidDateInput } = require('./document.helper');
 
 const MAXIMUM_DISPLAY_NAME_LENGTH = 150;
@@ -59,6 +60,34 @@ const registerUploadedDocuments = handleRoute('registerUploadedDocuments', async
     folderId: folderId || null,
     area,
     directoryBySessionId: directoryBySessionId && typeof directoryBySessionId === 'object' ? directoryBySessionId : {},
+    emptyDirectories: Array.isArray(emptyDirectories)
+      ? emptyDirectories.filter((entry) => typeof entry === 'string').slice(0, MAXIMUM_EMPTY_DIRECTORIES)
+      : [],
+    uploadedBy: req.userId,
+  });
+});
+
+const MAXIMUM_RECOVERY_FILES = 1000;
+
+const isValidRecoveryFile = (file) =>
+  Boolean(file) &&
+  typeof file.name === 'string' &&
+  typeof file.directory === 'string' &&
+  Number.isFinite(file.size);
+
+const recoverUploadedDocuments = handleRoute('recoverUploadedDocuments', async (req) => {
+  const { sourceType, sourceId, area, files, emptyDirectories } = req.body;
+  assertSourceType(sourceType);
+  if (!sourceId || !Array.isArray(files) || files.length > MAXIMUM_RECOVERY_FILES) {
+    throw new AppError('sourceId and at most 1000 files are required', HTTP.BAD_REQUEST);
+  }
+  return recoveryService.recoverDocuments({
+    sourceType,
+    sourceId,
+    area,
+    files: files
+      .filter(isValidRecoveryFile)
+      .map((file) => ({ name: file.name, size: file.size, directory: file.directory })),
     emptyDirectories: Array.isArray(emptyDirectories)
       ? emptyDirectories.filter((entry) => typeof entry === 'string').slice(0, MAXIMUM_EMPTY_DIRECTORIES)
       : [],
@@ -318,6 +347,7 @@ const reapplyRenewal = handleRoute('reapplyRenewal', async (req) =>
 );
 
 module.exports = {
+  recoverUploadedDocuments,
   getExpiryTracking,
   revertRenewal,
   reapplyRenewal,

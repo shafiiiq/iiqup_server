@@ -64,5 +64,7 @@ uploadSessionSchema.pre('save', function (next) {
   next();
 });
 
+uploadSessionSchema.index({ feature: 1, context: 1, entityId: 1, uploadedBy: 1, originalName: 1, fileSize: 1 });
+
 const UploadSession = mongoose.model('UploadSession', uploadSessionSchema);
 module.exports = UploadSession;

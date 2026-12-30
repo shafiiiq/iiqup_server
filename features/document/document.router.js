@@ -18,6 +18,7 @@ router.post('/compress', authMiddleware, controller.compressItems);
 
 router.get('/source/:sourceType/:sourceId', authMiddleware, controller.getDocumentsBySource);
 router.post('/register-uploads', authMiddleware, controller.registerUploadedDocuments);
+router.post('/recover-uploads', authMiddleware, controller.recoverUploadedDocuments);
 router.post('/merge', authMiddleware, controller.mergeDocuments);
 router.post('/merge-pages', authMiddleware, controller.mergeDocumentPages);
 
